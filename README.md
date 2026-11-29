@@ -25,13 +25,28 @@ A lightweight, standalone quest guide for World of Warcraft 3.3.5a (Wrath of the
 
 ## Install
 
-1. Download the repository (Code → Download ZIP) and unpack it.
-2. Rename the folder to `AzerothQuest` and put it in `World of Warcraft\Interface\AddOns`.
-3. Restart the game. `/aq` shows the commands.
+Pick one:
 
-Optional:
+- **[AddOn Update Tool 3.3.5a](https://github.com/Tntdruid/AddOn-Update-Tool-335a)**: *+ Add from URL* with
+  `https://github.com/Tntdruid/AzerothQuest`. It installs the folder under the right name and keeps it updated.
+- **Release zip**: download `AzerothQuest-x.y.z.zip` from [Releases](https://github.com/Tntdruid/AzerothQuest/releases/latest)
+  and unpack it into `World of Warcraft\Interface\AddOns`. It holds the `AzerothQuest` folder, ready to use.
+- **From the repository**: *Code → Download ZIP*, unpack it, rename the folder from `AzerothQuest-main` to
+  `AzerothQuest` and put it in `World of Warcraft\Interface\AddOns`.
 
-- [TomTom](https://github.com/Ketho/TomTom) or Questie-335 alongside, and Astrolabe (bundled) for distances.
+Restart the game afterwards (not only `/reload`). `/aq` shows the commands.
+
+### Questie
+
+AzerothQuest works with **[QuestieAzeroth](https://github.com/Tntdruid/QuestieAzeroth)**, a Questie-335 fork for
+AzerothCore with mod-individual-progression: its quest data follows the progression stages and knows the
+quests of mod-azerothquest-pack. Add `https://github.com/Tntdruid/QuestieAzeroth` to the AddOn Update Tool, or
+download its latest release and put it in `Interface\AddOns` as a folder named `Questie-335`. AzerothQuest also
+runs on its own.
+
+### Optional
+
+- [TomTom](https://github.com/Ketho/TomTom) alongside, and Astrolabe (bundled) for distances.
 - Server modules by the same author:
   [mod-azerothquest-pack](https://github.com/Tntdruid/mod-azerothquest-pack) (extra quests for level gaps, which
   the guide knows) and [mod-coordinates](https://github.com/Tntdruid/mod-coordinates) (an arrow inside dungeons
