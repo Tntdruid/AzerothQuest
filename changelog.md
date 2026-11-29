@@ -4,6 +4,23 @@ Alle væsentlige ændringer i AzerothQuest dokumenteres her.
 
 ## Unreleased
 
+## 1.5.0 - 2026-11-29
+
+### Added
+
+- Leveling talent builds for every talent tree: three per class, one for each tree, each spending its points to the tree's 51-point talent. At level 10, or at login above it without a choice yet, a window like the gear upgrade lets you pick one; Later asks again next session, and the options change it at any time.
+- The Eastern Kingdoms guide goes on in Kalimdor after the Plaguelands: its steps from level 47 (Tanaris' southern desert, Un'Goro Crater, Felwood, Azshara, Winterspring and Silithus) come after its own, so a character done with Eastern Kingdoms at 56 is sent to Un'Goro Crater instead of waiting for 57. The Kalimdor guide goes on in Eastern Kingdoms the same way, with its steps from level 45: the Blasted Lands, the Burning Steppes and the Plaguelands.
+- Boats and zeppelins: a target on another continent is reached by the crossing with the shortest walks to and from its docks, for your faction, by air to the dock's zone when a flight path goes there. From Ironforge the arrow pointed 25,000 yards across the sea at Liv Rizzlefix in Ratchet. The crossings come from the server's transports (`Crossings.lua`, `tools/guides/build_crossings.py`).
+- Dungeon guides for levels 45-60: Sunken Temple, Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance and Stratholme, each with its quests, its lead-ins and the class quests for the Dungeon Set 2 armour (optional, for your class only). The leveling guides are now called Eastern Kingdoms 1-60 and Kalimdor 1-60.
+- Whether the server has mod-coordinates is asked once at login, outside instances too, and `/aq report` and `/aq dungeon status` say so with what it offers ("yes (protocol 2, POS,WHERE,BOSSES,MAPS)", or "no answer"). Before, it was only asked inside the first dungeon.
+
+### Fixed
+
+- Quests asking for an item only a profession gives well say so, and the arrow no longer hunts the rare that drops it: Chasing A-Me 01 sent the player from Un'Goro Crater to Clunk in Searing Gorge, at 4%, for a Mithril Casing any Engineer makes. "Mithril Casing is made by Engineering: buy it at the Auction House, or have someone with Engineering make it." 21 guide quests, from the server's recipes, vendors and drops (`addon.QUEST_CRAFTED_ITEMS`).
+- Away from its zone, a step that only waits for a level no longer holds the guide while a later step has quests for now: in Ironforge at 56 the Plaguelands' step, with Hameya's Plea and The Eastern Plagues at 57, was kept, and the tracker only said Un'Goro Crater had the most to do.
+- A guide used up no longer leaves the tracker silent: at 56 a dwarf had done Eastern Kingdoms, whose last quests wait for 57, and the arrow had nothing. "Most to do now" names the zone of another leveling guide when the own one has none, as "Un'Goro Crater (13 quests, Kalimdor 1-60 guide)".
+- `/aq path delete` finds a path whatever the case: slash commands arrive in lower case, so "slag pit" found no "Slag Pit". `/aq path start` with a name already in use records it again under that name instead of beside it, as "faldir's cove" beside Faldir's Cove; a shipped path says it cannot be deleted.
+
 ## 1.4.0 - 2026-11-27
 
 ### Added

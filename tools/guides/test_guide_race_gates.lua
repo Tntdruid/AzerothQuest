@@ -53,7 +53,8 @@ local expected = {
 	["ThousandNeedlesDustwallow.lua"] = {"horde", "alliance", "horde", "alliance", "horde"},
 	-- Both factions run the same dungeons; quests are gated per task by race.
 	["Dungeons.lua"] = {"neutral", "neutral", "neutral", "neutral", "neutral", "neutral", "neutral", "neutral",
-		"neutral", "neutral", "neutral", "neutral"},
+		"neutral", "neutral", "neutral", "neutral",
+		"neutral", "neutral", "neutral", "neutral", "neutral", "neutral"},
 	["Progression.lua"] = {"neutral", "neutral", "neutral", "neutral", "neutral", "neutral", "neutral",
 		"neutral", "neutral", "neutral", "neutral", "neutral"},
 	["EasternPlaguelands.lua"] = {"alliance", "horde"},
@@ -206,7 +207,7 @@ for line in tocFile:lines() do
 end
 tocFile:close()
 
-assert(guideRegistrations == 17, "each guide (4 leveling, 12 dungeons, progression) must be registered exactly once")
+assert(guideRegistrations == 23, "each guide (4 leveling, 18 dungeons, progression) must be registered exactly once")
 assert(#addon.guides.outland.steps == 28, "Outland step order/count changed")
 assert(addon.guides.outland.steps[25].zone == "Shadowmoon Valley: Wildhammer Stronghold")
 assert(addon.guides.outland.steps[21].zone == "Netherstorm: Area 52 and the manaforges")

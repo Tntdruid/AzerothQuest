@@ -9,13 +9,29 @@ for line in io.lines(root .. "/AzerothQuest.toc") do
 	if file then assert(loadfile(root .. "/" .. file))() end
 end
 addon:FinalizeGuides()
+-- After the Plaguelands the guide continues with Kalimdor's steps from level 47 (continuesInto): a level 56 had
+-- done Eastern Kingdoms, its last quests at 57, and the arrow had nothing. Those steps are the Kalimdor guide's own.
+local kalimdorSteps, continued = {}, {}
+for index = 1, addon.guides.kalimdor.ownStepCount do kalimdorSteps[addon.guides.kalimdor.steps[index]] = true end
 local found = {}
-for _, step in ipairs(addon.guides.eastern_kingdoms.steps) do
+for index, step in ipairs(addon.guides.eastern_kingdoms.steps) do
+	if kalimdorSteps[step] then
+		continued[step.zone] = true
+		assert(step.minLevel >= 47, step.zone .. " is from level 47")
+		for _, task in ipairs(step.tasks or {}) do
+			if type(task) == "table" and task.questId then
+				assert(not addon.guides.eastern_kingdoms.droppedQuestIds[task.questId],
+					task.text .. " is in a continued step, not one to abandon")
+			end
+		end
+	else
+		assert(not next(continued), "the continued steps come after the guide's own: " .. tostring(step.zone))
+	end
 	for _, task in ipairs(step.tasks or {}) do
 		if type(task) == "table" and task.questId then
 			found[task.questId] = true
 			for _, key in ipairs({"pickupWaypoint", "objectiveWaypoint", "turninWaypoint"}) do
-				assert(not (task[key] and task[key].continent == 1), task.text .. " goes to Kalimdor")
+				assert(kalimdorSteps[step] or not (task[key] and task[key].continent == 1), task.text .. " goes to Kalimdor")
 			end
 		end
 	end
@@ -33,6 +49,11 @@ assert(found[3385] and not found[3402], "The Undermarket stays; its follow-up to
 -- Given in Ironforge with no waypoint for its objectives, but its jars are filled on oozes in Felwood (QUEST_OBJECTIVE_CONTINENTS).
 assert(not found[4512] and not found[4513], "A Little Slime Goes a Long Way goes")
 assert(addon.guides.eastern_kingdoms.droppedQuestIds[4512], "and counts as dropped, so the tracker says to abandon it")
+for _, zone in ipairs({"Un'Goro Crater: Marshal's Refuge", "Felwood: Jaedenar and Timbermaw Hold",
+	"Winterspring: Everlook", "Silithus: Cenarion Hold"}) do
+	assert(continued[zone], zone .. " continues the guide")
+end
+assert(not continued["Feralas: Feathermoon Stronghold"], "Feralas, from 40, does not")
 -- The Kalimdor guide is not touched.
 local kalimdor = 0
 for _, step in ipairs(addon.guides.kalimdor.steps) do kalimdor = kalimdor + #(step.tasks or {}) end

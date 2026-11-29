@@ -95,5 +95,21 @@ assert(not reminder("bestZone", waiting), "already there")
 GetRealZoneText = function() return "Stranglethorn Vale" end
 level = 45
 assert(not reminder("bestZone", waiting), "the step has something to do")
+-- The guide used up: a level 56 dwarf had done Eastern Kingdoms, its last quests at 57, and the tracker said
+-- nothing. Another leveling guide's zone is named with that guide; a dungeon guide (with an order) is not.
+level = 44
+local savedGuides = addon.guides
+local usedUp = {steps = {waiting}}
+addon.state.activeGuide = usedUp
+addon.guides = {
+	eastern_kingdoms = usedUp,
+	kalimdor = {title = "Kalimdor 1-60", steps = {{tasks = {pickup(900006, "Un'Goro Crater"),
+		pickup(900007, "Un'Goro Crater"), pickup(900008, "Un'Goro Crater")}}}},
+	dungeon_test = {title = "Dungeon: Test", order = 100, steps = {{tasks = {pickup(900009, "Stratholme"),
+		pickup(900010, "Stratholme"), pickup(900011, "Stratholme"), pickup(900012, "Stratholme")}}}},
+}
+text = reminder("bestZone", waiting)
+assert(text == "Most to do now: Un'Goro Crater (3 quests, Kalimdor 1-60 guide)", tostring(text))
+addon.guides = savedGuides
 addon.state.activeGuide = savedGuide
 print("PASS: turn-in XP, group quests and the zone with the most to do now")

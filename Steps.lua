@@ -570,15 +570,36 @@ local function addBestZoneReminder(reminders, step)
 		return
 	end
 	local here = GetRealZoneText and GetRealZoneText()
-	local bestZone, bestCount
-	for zone, count in pairs(countActionableByZone(guide.steps)) do
-		if not bestCount or count > bestCount or (count == bestCount and zone < bestZone) then
-			bestZone, bestCount = zone, count
+	local function best(steps)
+		local bestZone, bestCount
+		for zone, count in pairs(countActionableByZone(steps)) do
+			if not bestCount or count > bestCount or (count == bestCount and zone < bestZone) then
+				bestZone, bestCount = zone, count
+			end
+		end
+		return bestZone, bestCount or 0
+	end
+	local bestZone, bestCount = best(guide.steps)
+	local otherGuide
+	-- The guide used up (Eastern Kingdoms at 56, with Eastern Plaguelands' last quests at 57): the other leveling
+	-- guides (those without an order: not the dungeons or progression) may have a zone with more, such as
+	-- Kalimdor's Un'Goro Crater or Winterspring.
+	if bestCount < BEST_ZONE_LEAST then
+		for _, guideId in ipairs(addon.GetGuideIds and addon:GetGuideIds() or {}) do
+			local other = addon.guides[guideId]
+			if other ~= guide and not other.order then
+				local zone, count = best(other.steps or {})
+				if zone and count > bestCount then
+					bestZone, bestCount, otherGuide = zone, count, other
+				end
+			end
 		end
 	end
 	if bestZone and bestCount >= BEST_ZONE_LEAST and bestZone ~= here then
 		reminders[#reminders + 1] = {kind = "bestZone",
-			text = ("Most to do now: %s (%d quests)"):format(bestZone, bestCount)}
+			text = otherGuide and ("Most to do now: %s (%d quests, %s guide)"):format(bestZone, bestCount,
+				otherGuide.title or "another")
+				or ("Most to do now: %s (%d quests)"):format(bestZone, bestCount)}
 	end
 end
 Steps.addBestZoneReminder = addBestZoneReminder
@@ -950,7 +971,11 @@ findCurrentStep = function()
 		if selectedStep and not selectedStep.factionNotice and stepIsRaceAvailable(selectedStep)
 			and not selectedStepHasWaypointInZone and inLevelRange
 			and (stepIsAvailable(selectedStep) or (isCompleted(selectedStep) and not zoneIsRouted))
-			and not isNotesStepPassed(selectedStep, state.currentStep) then
+			and not isNotesStepPassed(selectedStep, state.currentStep)
+			-- Not a step that only waits for a level while a later one has quests for now: in Ironforge at 56 the
+			-- Plaguelands' step, its last quests at 57, was kept with Un'Goro Crater open.
+			and (stepHasActionableQuest(selectedStep) or not stepWaitsForLevel(selectedStep)
+				or not hasLaterActionableStep(state.currentStep)) then
 			-- Away from its zone the saved step is kept, but not past an earlier open step with quests in
 			-- the log: in Westfall at 13 the saved Redridge step said to fly to Lakeshire while Loch Modan,
 			-- before it, had Filthy Paws and Stormpike's Delivery in the log.

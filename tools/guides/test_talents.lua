@@ -56,9 +56,11 @@ for classToken, classTrees in pairs(reference) do
 	local talents = addon.aqTalents
 
 	local builds = talents.GetAvailableBuilds()
-	assert(#builds == 1, classToken .. " should have exactly one leveling build")
-	local build = builds[1]
-	assert(talents.GetSelectedBuildTitle() == build.title, classToken .. " build should be selected by default")
+	assert(#builds == 3, classToken .. " should have a leveling build for each tree")
+	for buildIndex, build in ipairs(builds) do
+	ranks, unspent = {}, 0
+	addon.db.char = {}
+	assert(buildIndex > 1 or talents.GetSelectedBuildTitle() == build.title, classToken .. " build should be selected by default")
 	assert(talents.SetSelectedBuildTitle(build.title), classToken .. " build should be selectable")
 	assert(addon.db.char.talentBuild == build.title, "selected build should be saved per character")
 	assert(not talents.SetSelectedBuildTitle("Unknown Build"), "unknown builds must not be selectable")
@@ -90,6 +92,7 @@ for classToken, classTrees in pairs(reference) do
 	local finished = talents.GetHelperText()
 	assert(finished:find(CLASS_NAMES[classToken] .. " • " .. build.title, 1, true), "hint should name class and build")
 	assert(finished:find("Level-80 build reached.", 1, true), classToken .. " should finish its build")
+	end
 end
 assert(classCount == 10, "the talent reference should cover all 10 classes")
 

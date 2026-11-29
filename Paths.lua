@@ -27,6 +27,24 @@ local function storedPaths()
 	return global.recordedPaths
 end
 
+-- The key of the path called `name` in `paths`, whatever its case: slash commands arrive in lower case, so
+-- "/aq path delete slag pit" finds "Slag Pit". An exact match first.
+local function findName(paths, name)
+	if not (paths and name and name ~= "") then
+		return nil
+	end
+	if paths[name] then
+		return name
+	end
+	local wanted = name:lower()
+	for key in pairs(paths) do
+		if key:lower() == wanted then
+			return key
+		end
+	end
+	return nil
+end
+
 local function distance(a, b)
 	return math.sqrt(((a.x - b.x) * 1.5) ^ 2 + (a.y - b.y) ^ 2)
 end
@@ -48,7 +66,11 @@ function Paths.start(name)
 		return
 	end
 	-- Slash commands arrive in lower case: "faldir's cove" is saved as "Faldir's Cove".
-	if name == name:lower() then
+	-- A name already in use, in any case, is recorded again under that name instead of beside it.
+	local existing = findName(storedPaths(), name) or findName(addon.SHIPPED_PATHS, name)
+	if existing then
+		name = existing
+	elseif name == name:lower() then
 		name = name:gsub("(%a)([%w']*)", function(first, rest) return first:upper() .. rest end)
 	end
 	recording, recordElapsed = {name = name, points = {}}, 0
@@ -110,7 +132,7 @@ function Paths.list()
 		names[#names + 1] = ("%s (%d points)"):format(name, #points)
 	end
 	for name, points in pairs(addon.SHIPPED_PATHS or {}) do
-		if not (storedPaths() or {})[name] then
+		if not findName(storedPaths(), name) then
 			names[#names + 1] = ("%s (%d points, shipped)"):format(name, #points)
 		end
 	end
@@ -119,12 +141,16 @@ function Paths.list()
 end
 
 function Paths.delete(name)
+	name = (name or ""):match("^%s*(.-)%s*$")
 	local paths = storedPaths()
-	if paths and paths[name] then
-		paths[name] = nil
-		addon:Print(("Deleted the path %q."):format(name))
+	local found = findName(paths, name)
+	if found then
+		paths[found] = nil
+		addon:Print(("Deleted the path %q."):format(found))
+	elseif findName(addon.SHIPPED_PATHS, name) then
+		addon:Print(("The path %q comes with the addon and cannot be deleted."):format(findName(addon.SHIPPED_PATHS, name)))
 	else
-		addon:Print(("No recorded path %q."):format(name or ""))
+		addon:Print(("No recorded path %q."):format(name))
 	end
 end
 

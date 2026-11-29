@@ -282,6 +282,11 @@ function InstanceArrow.onZoneChanged(event)
 		startStreaming()
 	else
 		stopStreaming()
+		-- Asked once at login, outside instances too, so /aq report and /aq dungeon status can say whether the
+		-- server has the module before the first dungeon.
+		if event == "PLAYER_ENTERING_WORLD" and not session.serverVersion and not session.helloSent then
+			session.helloSent = send("HELLO")
+		end
 	end
 	refreshArrow()
 	InstanceArrow.updatePins()
@@ -304,6 +309,7 @@ function InstanceArrow.onAddonMessage(prefix, message, _, sender)
 	local kind = words[1]
 	if kind == "HELLO" and tonumber(words[2]) then
 		session.serverVersion = tonumber(words[2])
+		session.serverFeatures = words[3]  -- "POS,WHERE,BOSSES[,MAPS]"
 	elseif kind == "POS" and #words >= 11 then
 		session.serverVersion = session.serverVersion or 1
 		session.position = {map = tonumber(words[2]), zone = tonumber(words[3]), area = tonumber(words[4]),
@@ -435,12 +441,22 @@ function addon:NextInstanceBoss()
 	self:Print("Dungeon arrow: " .. (nextBoss and nextBoss.name or "no other boss"))
 end
 
+-- Whether the server has mod-coordinates, for /aq report: "yes (protocol 2, POS,WHERE,BOSSES,MAPS)", "no answer"
+-- once the login HELLO went unanswered, or "not asked yet".
+function InstanceArrow.describeServer()
+	if session.serverVersion then
+		return ("yes (protocol %d%s)"):format(session.serverVersion,
+			session.serverFeatures and (", " .. session.serverFeatures) or "")
+	end
+	return session.helloSent and "no answer" or "not asked yet"
+end
+
 -- /aq dungeon status: what the arrow knows, for when it does not show.
 function addon:ExplainInstanceArrow()
 	local position = session.position
 	self:Print(("Dungeon arrow %s; in a dungeon or raid: %s; mod-coordinates on the server: %s."):format(
 		isEnabled() and "enabled" or "disabled", session.inInstance and "yes" or "no",
-		session.serverVersion and ("yes (protocol " .. session.serverVersion .. ")") or "no answer yet"))
+		InstanceArrow.describeServer()))
 	if position then
 		self:Print(("Position from the server: map %s, x %.1f, y %.1f."):format(tostring(position.map), position.x, position.y))
 	end

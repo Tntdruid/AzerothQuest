@@ -39,6 +39,9 @@ local function buildLines()
 	local db = state.db or {}
 	add(("Settings: quest level lead %s, auto waypoint %s, auto-accept %s"):format(
 		tostring(addon.QUEST_LEVEL_LEAD), tostring(db.autoWaypoint), tostring(db.autoAcceptQuests)))
+	if addon.InstanceArrow and addon.InstanceArrow.describeServer then
+		add("mod-coordinates: " .. addon.InstanceArrow.describeServer())
+	end
 
 	addon.Waypoints.describeArrow(add)
 

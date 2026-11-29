@@ -1157,8 +1157,49 @@ local function withZoneHint(target)
 	return copy
 end
 
+-- A target on another continent: the boat or zeppelin there (Crossings.lua) whose walk to its dock here and from
+-- its dock there to the target is shortest, for the player's faction. From Ironforge the arrow pointed 25,000
+-- yards across the sea at Liv Rizzlefix in Ratchet; it now goes to Booty Bay's boat to Ratchet, by air when a
+-- flight path takes the player to the dock's zone. Nil on the same continent, or with no crossing known.
+local function planCrossing(target)
+	local continent, zone, playerX, playerY = getPlayerZonePosition()
+	if not target or not target.continent or not continent or not zone or continent == target.continent then
+		return nil
+	end
+	local playerFaction = UnitRace and addon.RACE_FACTIONS[select(2, UnitRace("player"))]
+	local best, bestCost, bestHere, bestThere
+	for _, crossing in ipairs(addon.CROSSINGS or {}) do
+		if crossing.faction == "Neutral" or crossing.faction == playerFaction then
+			for side = 1, 2 do
+				local here, there = crossing.ends[side], crossing.ends[3 - side]
+				if here.continent == continent and there.continent == target.continent then
+					local toDock = getWaypointDistance(continent, zone, playerX, playerY, here)
+					local thereZone = findZoneIndex(there.continent, there.mapZone)
+					local fromDock = thereZone and getWaypointDistance(there.continent, thereZone, there.x, there.y, target)
+					if toDock and fromDock and (not bestCost or toDock + fromDock < bestCost) then
+						best, bestCost, bestHere, bestThere = crossing, toDock + fromDock, here, there
+					end
+				end
+			end
+		end
+	end
+	if not best then
+		return nil
+	end
+	local dock = {
+		continent = bestHere.continent, mapZone = bestHere.mapZone, x = bestHere.x, y = bestHere.y,
+		text = ("%s to %s"):format(best.kind, bestThere.mapZone),
+		-- Short, as a flight goes in front of it: "Boat to Dustwallow Marsh: Liv Rizzlefix".
+		title = ("%s to %s: %s"):format(best.kind, bestThere.mapZone, target.text or target.title),
+		crossing = best.name,
+		questId = target.questId,
+	}
+	return planTravel(dock) or withZoneHint(dock)
+end
+
 Waypoints.planTravel = planTravel
 Waypoints.withZoneHint = withZoneHint
+Waypoints.planCrossing = planCrossing
 
 -- Automatically sets the nearest waypoint when quests or player position change.
 local lastAutoSignature
@@ -1275,7 +1316,8 @@ function addon:AutoWaypoint()
 	-- Along a recorded path when the target lies at its end (Paths.lua): the way down to Faldir's Cove.
 	local alongPath = destinationWaypoint and addon.Paths and addon.Paths.steer(destinationWaypoint)
 	local waypoint = destinationWaypoint
-		and (alongPath or planTravel(destinationWaypoint) or withZoneHint(destinationWaypoint))
+		and (alongPath or planCrossing(destinationWaypoint) or planTravel(destinationWaypoint)
+			or withZoneHint(destinationWaypoint))
 	local destination = waypoint and ("%s@%s:%s:%s:%s"):format(
 		waypoint.title or waypoint.text, waypoint.continent, waypoint.mapZone, waypoint.x, waypoint.y) or ""
 	local signature = ("%s:%d:%s|%s"):format(

@@ -486,6 +486,44 @@ lines += ["}", "", "-- Guide quest = the continent its objectives are on (1 Kali
 ids = sorted(objective_continents)
 for start in range(0, len(ids), 12):
     lines.append("	" + " ".join("[%d] = %d," % (quest, objective_continents[quest]) for quest in ids[start:start + 12]))
+# Items a quest asks for that a profession makes and nothing else gives well: no vendor, no object, and no creature
+# but rares and one-off spawns (Mithril Casing for Chasing A-Me 01: Engineering, else 7:XT or Clunk at 4%). The guide
+# says to buy or make one instead of sending the arrow after the rare.
+quest_items = {}
+for row in server.rows("quest_template"):
+    quest = int(row["ID"])
+    if quest in quests:
+        for i in range(1, 7):
+            item = int(row["RequiredItemId%d" % i] or 0)
+            if item:
+                quest_items.setdefault(item, set()).add(quest)
+made_by = server.profession_made(set(quest_items))
+sold = {int(row["item"]) for row in server.rows("npc_vendor")}
+made_sources = server.item_sources(set(made_by))
+creature_ranks = {int(row["entry"]): int(row["rank"]) for row in server.rows("creature_template")}
+made_spawns = server.spawns({source for found in made_sources.values() for source in found if source[0] == "creature"})
+item_names = {int(row["entry"]): row["name"].strip("'").replace("\\'", "'") for row in server.rows("item_template")
+              if int(row["entry"]) in made_by}
+
+
+def reliable_source(source):
+    if source[0] != "creature":
+        return True
+    places = [p for p in made_spawns.get(source, ()) if p[0] in (0, 1, 530, 571)]
+    return creature_ranks.get(source[1], 0) not in (2, 4) and len(places) >= 3
+
+
+crafted = {}
+for item, profession in made_by.items():
+    if item not in sold and not any(reliable_source(s) for s in made_sources.get(item, ())):
+        for quest in quest_items[item]:
+            crafted.setdefault(quest, []).append((item, item_names.get(item, "?"), profession))
+lines += ["}", "", "-- Guide quest = {{item, its name, the profession making it}} for items only a profession gives well.",
+          "addon.QUEST_CRAFTED_ITEMS = {"]
+for quest in sorted(crafted):
+    lines.append("	[%d] = {%s}," % (quest, ", ".join('{%d, "%s", "%s"}' % (item, name.replace('"', '\\"'), profession)
+                                                    for item, name, profession in sorted(crafted[quest]))))
+print("crafted quest items: %d quests" % len(crafted), file=sys.stderr)
 objective_places, route_notes, preparations = objective_spots.generate(server)
 lines += objective_spots.lua_lines(objective_places)
 lines += objective_spots.route_lua_lines(route_notes)

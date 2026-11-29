@@ -610,6 +610,40 @@ local function applyPreparations(steps)
 	end
 end
 
+-- An item a profession makes and nothing else gives well (addon.QUEST_CRAFTED_ITEMS): the quest says to buy or make
+-- it, and the arrow no longer goes after the rare that drops it now and then. Chasing A-Me 01 sent the player from
+-- Un'Goro Crater to Clunk in Searing Gorge, at 4%, for a Mithril Casing any Engineer makes.
+local function noteCraftedItems(steps)
+	local data = addon.QUEST_CRAFTED_ITEMS
+	for _, step in ipairs(data and steps or {}) do
+		for _, task in ipairs(step.tasks or {}) do
+			local items = type(task) == "table" and task.questId and not task.craftedNoted and data[task.questId]
+			if items then
+				task.craftedNoted = true
+				local names = {}
+				for _, entry in ipairs(items) do
+					local name, profession = entry[2], entry[3]
+					names[name] = true
+					addNotice(task, ("%s is made by %s: buy it at the Auction House, or have someone with %s make it.")
+						:format(name, profession, profession))
+				end
+				if task.objectiveWaypoint and names[task.objectiveWaypoint.text] then
+					task.objectiveWaypoint = nil
+				end
+				if task.objectiveWaypoints then
+					local kept = {}
+					for _, objective in ipairs(task.objectiveWaypoints) do
+						if not (names[objective.objectiveText] or (objective.waypoint and names[objective.waypoint.text])) then
+							kept[#kept + 1] = objective
+						end
+					end
+					task.objectiveWaypoints = #kept > 0 and kept or nil
+				end
+			end
+		end
+	end
+end
+
 -- A quest NPC walking a long route says so (addon.QUEST_ROUTE_NOTES), unless the guide's notice names it already.
 local function noteWalkingNpcs(steps)
 	local notes = addon.QUEST_ROUTE_NOTES
@@ -753,6 +787,7 @@ function addon:FinalizeGuides()
 			alignCompanionQuests(steps)
 			applyObjectiveSpots(steps)
 			applyPreparations(steps)
+			noteCraftedItems(steps)
 			noteWalkingNpcs(steps)
 			addServerPrerequisites(steps)
 			dropFollowersOfDropped(guide, steps)
@@ -776,6 +811,35 @@ function addon:FinalizeGuides()
 			end
 			-- Again for prerequisites a return step took: Theldurin the Lost follows Myzrael's Allies there.
 			moveFollowersAfterPrerequisites(steps)
+		end
+	end
+	-- A guide that continues into another (guide.continuesInto = {guide = id, fromLevel = n}) gets that guide's
+	-- steps from that level after its own, finished as they are there: Eastern Kingdoms ends with the Plaguelands'
+	-- quests at 57, and a level 56 had nothing left, while Un'Goro Crater, Felwood and Winterspring had plenty.
+	-- Appended, so the saved step numbers stay; the step order already moves on from a step waiting for its level.
+	-- Only the other guide's own steps: Kalimdor continues into Eastern Kingdoms too, and must not get its own
+	-- steps back from there.
+	for _, guide in pairs(self.guides or {}) do
+		guide.ownStepCount = guide.ownStepCount or #(guide.steps or {})
+	end
+	for _, guide in pairs(self.guides or {}) do
+		local continues = guide.continuesInto
+		local other = continues and self.guides[continues.guide]
+		if other and not guide.continued and guide.steps then
+			guide.continued = true
+			for index = 1, other.ownStepCount or 0 do
+				local step = other.steps[index]
+				if not step.factionNotice and step.minLevel and step.minLevel >= (continues.fromLevel or 0) then
+					table.insert(guide.steps, step)
+					-- A quest the guide dropped for leading to Kalimdor is no longer one to abandon once a
+					-- continued step has it.
+					for _, task in ipairs(step.tasks or {}) do
+						if type(task) == "table" and task.questId and guide.droppedQuestIds then
+							guide.droppedQuestIds[task.questId] = nil
+						end
+					end
+				end
+			end
 		end
 	end
 end
@@ -1264,9 +1328,13 @@ function addon:OnRegenEnabled()
 	self:OnBagUpdate()
 end
 
-function addon:OnLevelUp()
+function addon:OnLevelUp(_, newLevel)
 	if self.GearUpgrades then
 		self.GearUpgrades:Refresh()
+	end
+	-- Level 10 brings the first talent point: pick a leveling build (Talents.lua).
+	if self.aqTalents and self.aqTalents.OfferChoice then
+		self.aqTalents.OfferChoice(tonumber(newLevel))
 	end
 	addon:RefreshGuide()
 end
@@ -1323,6 +1391,9 @@ function addon:OnFlightPathMessage(_, messageType, message)
 end
 
 function addon:OnPlayerEnteringWorld()
+	if self.aqTalents and self.aqTalents.OfferChoice then
+		self.aqTalents.OfferChoice()
+	end
 	addon.QuestState.requestCompletedQuests()
 	addon.QuestState.trackQuestLogChanges()
 	scanQuestStarterItems()

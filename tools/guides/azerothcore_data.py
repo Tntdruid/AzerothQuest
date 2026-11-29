@@ -463,6 +463,31 @@ end'''
                     entry[1].update(targets.get(spell, ()))
         return makers
 
+    def profession_made(self, item_ids):
+        """{item: profession name} for `item_ids` a profession recipe makes (Spell.dbc effect 24, taught through
+        SkillLineAbility.dbc on a SkillLine of category 11 primary or 9 secondary): Mithril Casing, Engineering."""
+        rows, _ = self._read_dbc("Spell.dbc")
+        creating = {}
+        for row in rows:
+            fields = struct.unpack_from("<%dI" % (len(row) // 4), row)
+            for i in range(3):
+                if fields[71 + i] == 24 and fields[107 + i] in item_ids:
+                    creating.setdefault(fields[0], set()).add(fields[107 + i])
+        line_rows, line_string = self._read_dbc("SkillLine.dbc")
+        professions = {}
+        for row in line_rows:
+            fields = struct.unpack_from("<4I", row)
+            if fields[1] in (9, 11):
+                professions[fields[0]] = line_string(fields[3])
+        made = {}
+        ability_rows, _ = self._read_dbc("SkillLineAbility.dbc")
+        for row in ability_rows:
+            _, line, spell = struct.unpack_from("<3I", row)
+            if line in professions:
+                for item in creating.get(spell, ()):
+                    made.setdefault(item, professions[line])
+        return made
+
     def creature_drop_chances(self, item_ids):
         """{item: highest Chance (percent) in any creature loot table}: a quest starter that drops this
         rarely is a random drop, not something to farm."""

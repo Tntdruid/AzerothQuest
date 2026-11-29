@@ -53,6 +53,19 @@ DUNGEONS = [
      "Zul'Farrak is in north-western Tanaris. Chief Ukorz Sandscalp and Gahz'rilla wait inside."),
     ("Maraudon", 3134, "Desolace", 42, 52,
      "Maraudon is in western Desolace, past the Valley of Spears. Princess Theradras rules its depths."),
+    # Levels 45-60: the dungeons of the road to 60 and the progression's pre-raid gear.
+    ("Sunken Temple", 446, "Swamp of Sorrows", 45, 55,
+     "The Temple of Atal'Hakkar lies sunken in the Pool of Tears in the Swamp of Sorrows. The Avatar of Hakkar and Eranikus wait below."),
+    ("Blackrock Depths", 1466, "Searing Gorge", 52, 60,
+     "Blackrock Depths is reached through Blackrock Mountain, between Searing Gorge and the Burning Steppes. Emperor Dagran Thaurissan rules the Dark Iron dwarves."),
+    ("Blackrock Spire", 1468, "Searing Gorge", 55, 60,
+     "Blackrock Spire rises at the top of Blackrock Mountain: Lower Spire with Overlord Wyrmthalak, Upper Spire with General Drakkisath."),
+    ("Dire Maul", 3189, "Feralas", 55, 60,
+     "Dire Maul is the ruined city of Eldre'Thalas in eastern Feralas: East, West and North wings."),
+    ("Scholomance", 2567, "Western Plaguelands", 58, 60,
+     "Scholomance is on Caer Darrow, the island in the lake of southern Western Plaguelands. Darkmaster Gandling teaches necromancy there."),
+    ("Stratholme", 2214, "Eastern Plaguelands", 58, 60,
+     "Stratholme is in the far north of Eastern Plaguelands: the Scarlet half and Baron Rivendare's undead half."),
 ]
 # Verified exclusions beyond the automatic ones (no starter, <UNUSED>, repeatable, event).
 EXCLUDED = {
@@ -80,13 +93,13 @@ events = {int(r["questId"]) for r in server.rows("game_event_seasonal_questrelat
 events |= {int(r["quest"]) for t in ("game_event_creature_quest", "game_event_gameobject_quest") for r in server.rows(t)}
 start_items = {int(r.get("startquest", 0) or 0) for r in server.rows("item_template")}
 
-# Quests the other guides already track.
+# Quests the other guides already track (Dungeons.lua is loaded too: DungeonExtras.lua adds to its guides).
 dump = subprocess.run(["lua", "-e", r'''
 LibStub = function(l) if l == "AceAddon-3.0" then return {NewAddon = function() return {} end} end return {} end
 dofile("tools/load_addon.lua")(".")
 for line in io.lines("AzerothQuest.toc") do
 	local f = line:gsub("\\", "/"):match("^(Guides/.+%.lua)$")
-	if f and f ~= "Guides/Dungeons.lua" then assert(loadfile(f))() end
+	if f then assert(loadfile(f))() end
 end
 for id, guide in pairs(AzerothQuest.guides) do
 	if not id:match("^dungeon_") then
@@ -148,6 +161,7 @@ def lua_string(text):
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+KALIMDOR_ZONES = ("The Barrens", "Ashenvale", "Tanaris", "Desolace", "Feralas")
 steps = []
 assigned = set()
 for name, trigger, zone, min_level, max_level, text in DUNGEONS:
@@ -175,7 +189,7 @@ for name, trigger, zone, min_level, max_level, text in DUNGEONS:
          CORE, DBC, "--zone", zone, "--races", ",".join(ALLIANCE_RACES + HORDE_RACES), "--home", zone,
          "--entrance", "%s,%s,%s,%s entrance" % (zone, entrance[1], entrance[2], name), "--keep-away"]
         + [str(q) for q in ids], capture_output=True, text=True, check=True).stdout
-    entrance_call = 'waypoint(%d, %s, %s, %s, %s)' % (1 if zone in ("The Barrens", "Ashenvale", "Tanaris", "Desolace") else 2,
+    entrance_call = 'waypoint(%d, %s, %s, %s, %s)' % (1 if zone in KALIMDOR_ZONES else 2,
                                                       lua_string(zone), lua_string(name + " entrance"), entrance[1], entrance[2])
     tasks, dungeon_factions = [], set()
     for block in re.findall(r"\t\{\n(.*?)\n\t\},", output, re.S):

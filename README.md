@@ -11,7 +11,7 @@
 
 A lightweight, standalone quest guide for World of Warcraft 3.3.5a (Wrath of the Lich King), made for
 [AzerothCore](https://www.azerothcore.org/) servers, including servers with
-[mod-individual-progression](https://github.com/ZhengPeiRu21/mod-individual-progression) and playerbots.
+[mod-individual-progression](https://github.com/Grimfeather/mod-individual-progression) and playerbots.
 
 ## Features
 

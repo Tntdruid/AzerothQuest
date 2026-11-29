@@ -63,6 +63,22 @@ end
 Paths.stop()
 assert(addon.db.global.recordedPaths["The Hidden Road"] and not addon.db.global.recordedPaths["the hidden road"],
 	"saved with capitals")
+-- Deleting and recording again take the name in any case: "/aq path delete slag pit" found no "Slag Pit".
+addon.db.global.recordedPaths["Slag Pit"] = {{}, {}, {}}
+Paths.delete("slag pit")
+assert(not addon.db.global.recordedPaths["Slag Pit"], "deleted whatever the case")
+addon.db.global.recordedPaths["Path Shael'dryn"] = {{}, {}, {}}
+Paths.delete("  path shael'dryn ")
+assert(not addon.db.global.recordedPaths["Path Shael'dryn"], "deleted with an apostrophe and spaces")
+local hiddenRoad = addon.db.global.recordedPaths["The Hidden Road"]
+Paths.start("THE HIDDEN ROAD")
+for step = 1, 5 do
+	px, py = (50 + step) / 100, 0.5
+	Paths.update(0.6)
+end
+Paths.stop()
+assert(addon.db.global.recordedPaths["The Hidden Road"] ~= hiddenRoad and not addon.db.global.recordedPaths["THE HIDDEN ROAD"],
+	"recorded again under the name it had, not beside it")
 -- A target elsewhere does not use it.
 px, py = 0.40, 0.70
 assert(not Paths.steer({continent = 2, mapZone = "Arathi Highlands", text = "Refuge Pointe", x = 45, y = 46}),

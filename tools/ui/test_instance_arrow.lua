@@ -31,6 +31,18 @@ local function receive(message)
 	InstanceArrow.onAddonMessage("AQCOORD", message, "WHISPER", "Tntdruid")
 end
 
+-- Logging in outside an instance asks once whether the server has mod-coordinates, so /aq report can say so
+-- before the first dungeon; a zone change does not ask again.
+assert(InstanceArrow.describeServer() == "not asked yet")
+inInstance = false
+InstanceArrow.onZoneChanged("PLAYER_ENTERING_WORLD")
+InstanceArrow.onZoneChanged("ZONE_CHANGED_NEW_AREA")
+InstanceArrow.onZoneChanged("PLAYER_ENTERING_WORLD")
+assert(table.concat(sent, "|") == "HELLO", "one HELLO at login: " .. table.concat(sent, "|"))
+assert(InstanceArrow.describeServer() == "no answer", InstanceArrow.describeServer())
+sent = {}
+inInstance = true
+
 -- Entering a dungeon asks mod-coordinates for the position stream and the bosses.
 InstanceArrow.onZoneChanged("PLAYER_ENTERING_WORLD")
 assert(table.concat(sent, "|") == "HELLO|POS 250|WHERE|BOSSES", "entering should ask for HELLO, POS, WHERE and BOSSES")
@@ -49,6 +61,7 @@ assert(not session.serverVersion, "only the player's own whisper channel is trus
 -- The module answers.
 receive("HELLO 1 POS,WHERE,BOSSES")
 assert(session.serverVersion == 1, "HELLO with a version marks the module as present")
+assert(InstanceArrow.describeServer() == "yes (protocol 1, POS,WHERE,BOSSES)", InstanceArrow.describeServer())
 receive("POS 36 1581 1581 0.0 0.0 10.0 0.000 1 - -")
 assert(session.position and session.position.x == 0 and session.position.map == 36, "POS should store the world position")
 receive("BOSS 0 1 644 50.0 0.0 10.0 Rhahk'Zor")
@@ -197,7 +210,7 @@ assert(#sent == afterLeaving, "battlegrounds do not use the dungeon arrow")
 -- `/aq dungeon status` explains.
 local beforeStatus = #printed
 addon:ExplainInstanceArrow()
-assert(printed[beforeStatus + 1]:find("mod%-coordinates on the server: yes %(protocol 1%)"),
+assert(printed[beforeStatus + 1]:find("mod%-coordinates on the server: yes %(protocol 1, POS,WHERE,BOSSES%)"),
 	"status should say that the module answered")
 
 -- A client without the addon message API is left alone.
