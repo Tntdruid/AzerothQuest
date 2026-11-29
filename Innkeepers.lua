@@ -1,0 +1,56 @@
+local addon = AzerothQuest
+if not addon then return end
+
+-- Innkeepers by town, for "Set your hearthstone" reminders. town is the name GetBindLocation() returns
+-- once bound there, and is what a guide note names ("Set your hearthstone at the Southshore inn ...").
+-- Positions are the server spawns (Shay, Lyshaerya and Delaniel from Questie's NPC data). bindLocation is
+-- the inn's own subzone (AreaTable.dbc) when GetBindLocation() names that instead of the town: bound at
+-- Kharanos it says "Thunderbrew Distillery". Other inns are learned when the player binds (Steps.lua).
+addon.INNKEEPERS = {
+	{town = "Goldshire", innkeeper = "Innkeeper Farley", continent = 2, mapZone = "Elwynn Forest", x = 43.77, y = 65.8, faction = "Alliance"},
+	{town = "Kharanos", innkeeper = "Innkeeper Belm", continent = 2, mapZone = "Dun Morogh", x = 47.38, y = 52.52, faction = "Alliance", bindLocation = "Thunderbrew Distillery"},
+	{town = "Stormwind", innkeeper = "Innkeeper Allison", continent = 2, mapZone = "Stormwind City", x = 60.39, y = 75.28, faction = "Alliance"},
+	{town = "Ironforge", innkeeper = "Innkeeper Firebrew", continent = 2, mapZone = "Ironforge", x = 18.15, y = 51.45, faction = "Alliance"},
+	{town = "Sentinel Hill", innkeeper = "Innkeeper Heather", continent = 2, mapZone = "Westfall", x = 52.86, y = 53.72, faction = "Alliance"},
+	{town = "Thelsamar", innkeeper = "Innkeeper Hearthstove", continent = 2, mapZone = "Loch Modan", x = 35.53, y = 48.4, faction = "Alliance", bindLocation = "Stoutlager Inn"},
+	{town = "Lakeshire", innkeeper = "Innkeeper Brianna", continent = 2, mapZone = "Redridge Mountains", x = 27.01, y = 44.82, faction = "Alliance"},
+	{town = "Darkshire", innkeeper = "Innkeeper Trelayne", continent = 2, mapZone = "Duskwood", x = 73.87, y = 44.41, faction = "Alliance"},
+	{town = "Menethil Harbor", innkeeper = "Innkeeper Helbrek", continent = 2, mapZone = "Wetlands", x = 10.7, y = 60.95, faction = "Alliance", bindLocation = "Deepwater Tavern"},
+	{town = "Southshore", innkeeper = "Innkeeper Anderson", continent = 2, mapZone = "Hillsbrad Foothills", x = 51.17, y = 58.93, faction = "Alliance"},
+	{town = "Aerie Peak", innkeeper = "Innkeeper Thulfram", continent = 2, mapZone = "The Hinterlands", x = 14.15, y = 41.57, faction = "Alliance"},
+	{town = "Booty Bay", innkeeper = "Innkeeper Skindle", continent = 2, mapZone = "Stranglethorn Vale", x = 27.04, y = 77.31, faction = "both"},
+	{town = "Light's Hope Chapel", innkeeper = "Jessica Chambers", continent = 2, mapZone = "Eastern Plaguelands", x = 75.85, y = 52.21, faction = "both"},
+	{town = "Brill", innkeeper = "Innkeeper Renee", continent = 2, mapZone = "Tirisfal Glades", x = 61.71, y = 52.05, faction = "Horde", bindLocation = "Gallows' End Tavern"},
+	{town = "Falconwing Square", innkeeper = "Innkeeper Delaniel", continent = 2, mapZone = "Eversong Woods", x = 48.16, y = 47.66, faction = "Horde"},
+	{town = "Tarren Mill", innkeeper = "Innkeeper Shay", continent = 2, mapZone = "Hillsbrad Foothills", x = 62.78, y = 19.03, faction = "Horde"},
+	{town = "Hammerfall", innkeeper = "Innkeeper Adegwa", continent = 2, mapZone = "Arathi Highlands", x = 73.84, y = 32.46, faction = "Horde"},
+	{town = "Kargath", innkeeper = "Innkeeper Shul'kar", continent = 2, mapZone = "Badlands", x = 2.81, y = 45.85, faction = "Horde"},
+	{town = "Grom'gol", innkeeper = "Innkeeper Thulbek", continent = 2, mapZone = "Stranglethorn Vale", x = 31.49, y = 29.75, faction = "Horde"},
+	{town = "Stonard", innkeeper = "Innkeeper Karakul", continent = 2, mapZone = "Swamp of Sorrows", x = 45.16, y = 56.66, faction = "Horde"},
+	{town = "Dolanaar", innkeeper = "Innkeeper Keldamyr", continent = 1, mapZone = "Teldrassil", x = 55.62, y = 59.79, faction = "Alliance"},
+	{town = "Azure Watch", innkeeper = "Caregiver Chellan", continent = 1, mapZone = "Azuremyst Isle", x = 48.37, y = 49.2, faction = "Alliance"},
+	{town = "Blood Watch", innkeeper = "Caregiver Topher Loaal", continent = 1, mapZone = "Bloodmyst Isle", x = 55.85, y = 59.81, faction = "Alliance"},
+	{town = "Auberdine", innkeeper = "Innkeeper Shaussiy", continent = 1, mapZone = "Darkshore", x = 37.04, y = 44.13, faction = "Alliance"},
+	{town = "Freewind Post", innkeeper = "Innkeeper Abeqwa", continent = 1, mapZone = "Thousand Needles", x = 46.07, y = 51.52, faction = "Horde"},
+	{town = "Theramore Isle", innkeeper = "Innkeeper Janene", continent = 1, mapZone = "Dustwallow Marsh", x = 66.59, y = 45.22, faction = "Alliance"},
+	{town = "Brackenwall Village", innkeeper = "\"Little\" Logok", continent = 1, mapZone = "Dustwallow Marsh", x = 36.89, y = 32.35, faction = "Horde"},
+	{town = "Mudsprocket", innkeeper = "Axle", continent = 1, mapZone = "Dustwallow Marsh", x = 41.93, y = 74.19, faction = "both"},
+	{town = "Nijel's Point", innkeeper = "Innkeeper Lyshaerya", continent = 1, mapZone = "Desolace", x = 66.27, y = 6.55, faction = "Alliance"},
+	{town = "Razor Hill", innkeeper = "Innkeeper Grosk", continent = 1, mapZone = "Durotar", x = 51.51, y = 41.64, faction = "Horde"},
+	{town = "Bloodhoof Village", innkeeper = "Innkeeper Kauth", continent = 1, mapZone = "Mulgore", x = 46.62, y = 61.09, faction = "Horde"},
+	{town = "Shadowprey Village", innkeeper = "Innkeeper Sikewa", continent = 1, mapZone = "Desolace", x = 24.09, y = 68.21, faction = "Horde"},
+	{town = "The Sepulcher", innkeeper = "Innkeeper Bates", continent = 2, mapZone = "Silverpine Forest", x = 43.18, y = 41.28, faction = "Horde"},
+	{town = "Tranquillien", innkeeper = "Innkeeper Kalarin", continent = 2, mapZone = "Ghostlands", x = 48.91, y = 32.42, faction = "Horde"},
+	{town = "Fairbreeze Village", innkeeper = "Marniel Amberlight", continent = 2, mapZone = "Eversong Woods", x = 43.67, y = 71.31, faction = "Horde"},
+	{town = "Revantusk Village", innkeeper = "Lard", continent = 2, mapZone = "The Hinterlands", x = 78.14, y = 81.38, faction = "Horde"},
+	{town = "The Crossroads", innkeeper = "Innkeeper Boorand Plainswind", continent = 1, mapZone = "The Barrens", x = 51.99, y = 29.89, faction = "Horde"},
+	{town = "Camp Taurajo", innkeeper = "Innkeeper Byula", continent = 1, mapZone = "The Barrens", x = 45.58, y = 59.04, faction = "Horde"},
+	{town = "Ratchet", innkeeper = "Innkeeper Wiley", continent = 1, mapZone = "The Barrens", x = 62.05, y = 39.41, faction = "both"},
+	{town = "Astranaar", innkeeper = "Innkeeper Kimlya", continent = 1, mapZone = "Ashenvale", x = 36.99, y = 49.22, faction = "Alliance"},
+	{town = "Splintertree Post", innkeeper = "Innkeeper Kaylisk", continent = 1, mapZone = "Ashenvale", x = 73.99, y = 60.65, faction = "Horde"},
+	{town = "Stonetalon Peak", innkeeper = "Innkeeper Faralia", continent = 1, mapZone = "Stonetalon Mountains", x = 35.79, y = 5.74, faction = "Alliance"},
+	{town = "Sun Rock Retreat", innkeeper = "Innkeeper Jayka", continent = 1, mapZone = "Stonetalon Mountains", x = 47.47, y = 62.13, faction = "Horde"},
+	{town = "Camp Mojache", innkeeper = "Innkeeper Greul", continent = 1, mapZone = "Feralas", x = 74.80, y = 45.18, faction = "Horde"},
+	{town = "Feathermoon Stronghold", innkeeper = "Innkeeper Shyria", continent = 1, mapZone = "Feralas", x = 30.97, y = 43.49, faction = "Alliance"},
+	{town = "Gadgetzan", innkeeper = "Innkeeper Fizzgrimble", continent = 1, mapZone = "Tanaris", x = 52.51, y = 27.91, faction = "both"},
+}

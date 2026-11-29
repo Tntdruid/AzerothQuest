@@ -1,0 +1,8 @@
+.vscode/
+__pycache__/
+AzerothQuest.code-workspace
+zones
+missing.md
+minreport.md
+# mod-coordinates' .coords export, written by the server
+coordinates_export.lua
