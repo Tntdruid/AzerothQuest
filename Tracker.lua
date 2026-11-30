@@ -637,6 +637,7 @@ local function collectPickupItems(pickups, currentZoneName)
 				itemId = itemId}
 		elseif waypoint and waypoint.mapZone == currentZoneName and not task.optional
 			and not addon.QuestState.isRandomDropPending(task) and not addon.QuestState.isReputationBlocked(task)
+			and not addon.QuestState.isWaitingForOtherQuest(task)
 			and not (task.questId and addon.QuestState.isQuestTrivial(task.questId)) then
 			local distance = 0
 			if continent and waypoint.continent == continent and findZoneIndex(waypoint.continent, waypoint.mapZone) == zone then
@@ -644,6 +645,43 @@ local function collectPickupItems(pickups, currentZoneName)
 				distance = dx * dx + dy * dy
 			end
 			candidates[#candidates + 1] = {task = task, distance = distance}
+		end
+	end
+	-- Quest starters in the bags for quests outside the current step: A Mangled Journal (Williden's Journal) looted
+	-- while the guide stood on another step got no button. Any item that starts a quest not done and not in the
+	-- log gets one, with the guide's title when the guide has the quest.
+	local covered = {}
+	for _, candidate in ipairs(candidates) do
+		for _, questId in ipairs(candidate.task.questIds or {candidate.task.questId}) do
+			covered[questId] = true
+		end
+	end
+	local starters = addon.QuestItems and addon.QuestItems.GetLootedQuestStarterItems
+		and addon.QuestItems.GetLootedQuestStarterItems() or {}
+	if #starters > 0 then
+		local tasksByItem, tasksByQuest = {}, {}
+		for _, guideStep in ipairs(state.activeGuide and state.activeGuide.steps or {}) do
+			for _, task in ipairs(guideStep.tasks or {}) do
+				if type(task) == "table" and task.questId then
+					tasksByQuest[task.questId] = tasksByQuest[task.questId] or task
+					if task.startItemId then
+						tasksByItem[task.startItemId] = tasksByItem[task.startItemId] or task
+					end
+				end
+			end
+		end
+		for _, starter in ipairs(starters) do
+			local task = (starter.questId and tasksByQuest[starter.questId]) or tasksByItem[starter.itemId]
+			local questId = starter.questId or (task and task.questId)
+			if questId and not covered[questId] and not addon.QuestState.isQuestSatisfied(questId)
+				and not addon.QuestState.scanQuestLog()[questId] then
+				covered[questId] = true
+				candidates[#candidates + 1] = {
+					task = task or {questId = questId, text = starter.questName or ("quest " .. questId)},
+					distance = -1, useItem = "item:" .. starter.itemId, itemName = starter.itemName,
+					itemId = starter.itemId,
+				}
+			end
 		end
 	end
 	table.sort(candidates, function(left, right) return left.distance < right.distance end)

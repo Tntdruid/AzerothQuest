@@ -427,6 +427,19 @@ local function isParentWindowMissed(task)
 	return true
 end
 
+-- A quest done after others at the same place (task.afterQuestIds): A-Me 01's escort starts in U'cha's cave, so
+-- with The Mighty U'cha in the log it waits until U'cha is dead. A quest not in the log holds nothing back.
+local function isWaitingForOtherQuest(task)
+	local log = task and task.afterQuestIds and scanQuestLog()
+	for _, questId in ipairs(log and task.afterQuestIds or {}) do
+		if log[questId] and not log[questId].complete then
+			return true
+		end
+	end
+	return false
+end
+QuestState.isWaitingForOtherQuest = isWaitingForOtherQuest
+
 local function isTaskRequired(task)
 	return task and not task.optional and not isRandomDropPending(task) and not isReputationBlocked(task)
 		and not isParentWindowMissed(task)

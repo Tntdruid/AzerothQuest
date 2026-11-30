@@ -196,6 +196,8 @@ addon:RegisterGuideSection("kalimdor", {
 			questId = 4243,
 			text = "Chasing A-Me 01 (4243)",
 			minLevel = 48,
+			-- A-Me 01 waits in U'cha's cave: kill U'cha first when The Mighty U'cha is in the log.
+			afterQuestIds = {4301},
 			pickupWaypoint = waypoint(1, "Un'Goro Crater", "Karna Remtravel", 46.38, 13.44),
 			navigateToTurnin = true,
 			turninWaypoint = waypoint(1, "Un'Goro Crater", "A-Me 01", 67.66, 16.76),
@@ -205,6 +207,8 @@ addon:RegisterGuideSection("kalimdor", {
 			text = "Chasing A-Me 01 (4244)",
 			minLevel = 48,
 			prerequisiteQuestIds = {4243},
+			-- A-Me 01 waits in U'cha's cave: kill U'cha first when The Mighty U'cha is in the log.
+			afterQuestIds = {4301},
 			pickupWaypoint = waypoint(1, "Un'Goro Crater", "A-Me 01", 67.66, 16.76),
 			objectiveWaypoint = waypoint(2, "Searing Gorge", "Mithril Casing", 81.76, 75.38),
 			turninWaypoint = waypoint(1, "Un'Goro Crater", "A-Me 01", 67.66, 16.76),
@@ -214,6 +218,8 @@ addon:RegisterGuideSection("kalimdor", {
 			text = "Chasing A-Me 01 (4245)",
 			minLevel = 48,
 			prerequisiteQuestIds = {4244},
+			-- A-Me 01 waits in U'cha's cave: kill U'cha first when The Mighty U'cha is in the log.
+			afterQuestIds = {4301},
 			pickupWaypoint = waypoint(1, "Un'Goro Crater", "A-Me 01", 67.66, 16.76),
 			navigateToTurnin = true,
 			turninWaypoint = waypoint(1, "Un'Goro Crater", "Karna Remtravel", 46.38, 13.44),
@@ -588,6 +594,8 @@ addon:RegisterGuideSection("kalimdor", {
 			questId = 4243,
 			text = "Chasing A-Me 01 (4243)",
 			minLevel = 48,
+			-- A-Me 01 waits in U'cha's cave: kill U'cha first when The Mighty U'cha is in the log.
+			afterQuestIds = {4301},
 			pickupWaypoint = waypoint(1, "Un'Goro Crater", "Karna Remtravel", 46.38, 13.44),
 			navigateToTurnin = true,
 			turninWaypoint = waypoint(1, "Un'Goro Crater", "A-Me 01", 67.66, 16.76),
@@ -597,6 +605,8 @@ addon:RegisterGuideSection("kalimdor", {
 			text = "Chasing A-Me 01 (4244)",
 			minLevel = 48,
 			prerequisiteQuestIds = {4243},
+			-- A-Me 01 waits in U'cha's cave: kill U'cha first when The Mighty U'cha is in the log.
+			afterQuestIds = {4301},
 			pickupWaypoint = waypoint(1, "Un'Goro Crater", "A-Me 01", 67.66, 16.76),
 			objectiveWaypoint = waypoint(2, "Searing Gorge", "Mithril Casing", 81.76, 75.38),
 			turninWaypoint = waypoint(1, "Un'Goro Crater", "A-Me 01", 67.66, 16.76),
@@ -606,6 +616,8 @@ addon:RegisterGuideSection("kalimdor", {
 			text = "Chasing A-Me 01 (4245)",
 			minLevel = 48,
 			prerequisiteQuestIds = {4244},
+			-- A-Me 01 waits in U'cha's cave: kill U'cha first when The Mighty U'cha is in the log.
+			afterQuestIds = {4301},
 			pickupWaypoint = waypoint(1, "Un'Goro Crater", "A-Me 01", 67.66, 16.76),
 			navigateToTurnin = true,
 			turninWaypoint = waypoint(1, "Un'Goro Crater", "Karna Remtravel", 46.38, 13.44),

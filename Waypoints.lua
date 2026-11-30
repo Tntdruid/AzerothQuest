@@ -575,8 +575,11 @@ local function collectActionableWaypoints(step)
 				local tooHigh = addon.QuestState.getWaitLevel(task, status) and not isObjectiveNearby(task, status, objectives, questId, level)
 				-- A random drop not looted yet (Pendant of Myzrael) is not something to walk to.
 				-- A random drop not looted yet, or a quest the player's reputation does not open yet.
+				-- Or one done after another quest in the log at the same place, whatever its status: A-Me 01 in
+				-- U'cha's cave, whose hand-in (counted at half its distance) beat U'cha's Pelt nearer by.
 				local dropPending = status == "pickup" and (addon.QuestState.isRandomDropPending(task)
 					or addon.QuestState.isReputationBlocked(task))
+					or addon.QuestState.isWaitingForOtherQuest(task)
 				-- A breadcrumb taken only in passing (James Hyal 1301 in Stormwind) never pulls the arrow there.
 				local elsewhere = status == "pickup" and task.onlyInPickupZone
 					and task.pickupWaypoint and task.pickupWaypoint.mapZone ~= currentZone

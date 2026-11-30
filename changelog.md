@@ -4,6 +4,15 @@ Alle væsentlige ændringer i AzerothQuest dokumenteres her.
 
 ## Unreleased
 
+## 1.5.1 - 2026-11-30
+
+### Fixed
+
+- In Dreams completes when Grand Inquisitor Isillien dies (`sql/2026-11-30_in_dreams_isillien_credit.sql`): Isillien only summons Tirion Fordring 25 seconds into the fight, and a group that killed him sooner, as with playerbots, never saw Tirion and never got the credit.
+- Araj's Scarab and The Key to Scholomance are in Western Plaguelands' steps for both factions, with Araj the Summoner in Andorhal: after Fire Plume Forged in Tanaris, Araj's Scarab sat in the log without a guide.
+- Chasing A-Me 01 waits until The Mighty U'cha is done when both are in the log: A-Me 01 waits in U'cha's cave, and the arrow went to her hand-in (counted at half its distance) and the escort before U'cha's Pelt. A quest done after others at the same place (`afterQuestIds`) waits, at every step, while one of them is in the log and not complete.
+- A quest starter in the bags gets its button wherever the guide stands: A Mangled Journal, looted while the guide was on another step, had none, so Williden's Journal was never started. Any item that starts a quest not done and not in the log is listed first with "Use:", also for quests outside the guide.
+
 ## 1.5.0 - 2026-11-29
 
 ### Added

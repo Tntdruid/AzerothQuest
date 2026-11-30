@@ -70,7 +70,7 @@ EXCLUDED_REASONS = {
         8921, 8922, 8923, 8924, 8925, 8928,  # The Ectoplasmic Distiller and its chain: dungeon set 0.5
         8747, 8752, 8757,  # The Path of the Protector/Conqueror/Invoker: Temple of Ahn'Qiraj
         8745,  # Treasure of the Timeless One: Temple of Ahn'Qiraj
-        838, 5533, 964, 5514, 5537, 5538, 5342, 5344, 5461, 5462, 5465, 5505, 5511, 5803, 5804,  # Scholomance
+        838, 5533, 964, 5514, 5537, 5538, 5342, 5344, 5461, 5462, 5465,  # Scholomance
         5162, 5161,  # Wrath of the Blue Flight: Blackrock Spire
         5164, 5166, 5167,  # Catalogue of the Wayward: dungeon materials
         5063, 5067, 5068,  # Malyfous's Catalogue: Scholomance and Stratholme materials

@@ -374,3 +374,49 @@ addon:AddTasksToStep("eastern_kingdoms", "Stranglethorn Vale: Bloodsail Buccanee
 		turninWaypoint = waypoint(2, "Stranglethorn Vale", "Oglethorpe Obnoticus", 28.36, 76.35),
 	},
 })
+
+-- The Scholomance key: Fire Plume Forged (Tanaris and Un'Goro Crater) leads to Araj's Scarab, which drops from Araj's
+-- Phylactery when Araj the Summoner dies in Andorhal, and The Key to Scholomance hands it in for the Skeleton Key.
+-- Araj's Scarab sat in the log without a guide.
+local ARAJ = "Kill Araj the Summoner in Andorhal and loot Araj's Scarab from the phylactery he leaves."
+addon:AddTasksToStep("eastern_kingdoms", "Western Plaguelands: Chillwind Camp", "Alliance", {
+	{
+		questId = 5803,
+		text = "Araj's Scarab (5803)",
+		minLevel = 55,
+		prerequisiteQuestIds = {5801},
+		pickupWaypoint = waypoint(2, "Western Plaguelands", "Alchemist Arbington", 42.66, 83.77),
+		objectiveWaypoint = waypoint(2, "Western Plaguelands", "Araj the Summoner", 45.27, 69.21),
+		turninWaypoint = waypoint(2, "Western Plaguelands", "Alchemist Arbington", 42.66, 83.77),
+		notice = ARAJ,
+	},
+	{
+		questId = 5505,
+		text = "The Key to Scholomance (5505)",
+		minLevel = 55,
+		prerequisiteQuestIds = {5803},
+		pickupWaypoint = waypoint(2, "Western Plaguelands", "Alchemist Arbington", 42.66, 83.77),
+		turninWaypoint = waypoint(2, "Western Plaguelands", "Alchemist Arbington", 42.66, 83.77),
+	},
+})
+
+addon:AddTasksToStep("eastern_kingdoms", "Western Plaguelands: The Bulwark", "Horde", {
+	{
+		questId = 5804,
+		text = "Araj's Scarab (5804)",
+		minLevel = 55,
+		prerequisiteQuestIds = {5802},
+		pickupWaypoint = waypoint(2, "Tirisfal Glades", "Apothecary Dithers", 83.28, 69.23),
+		objectiveWaypoint = waypoint(2, "Western Plaguelands", "Araj the Summoner", 45.27, 69.21),
+		turninWaypoint = waypoint(2, "Tirisfal Glades", "Apothecary Dithers", 83.28, 69.23),
+		notice = ARAJ,
+	},
+	{
+		questId = 5511,
+		text = "The Key to Scholomance (5511)",
+		minLevel = 55,
+		prerequisiteQuestIds = {5804},
+		pickupWaypoint = waypoint(2, "Tirisfal Glades", "Apothecary Dithers", 83.28, 69.23),
+		turninWaypoint = waypoint(2, "Tirisfal Glades", "Apothecary Dithers", 83.28, 69.23),
+	},
+})

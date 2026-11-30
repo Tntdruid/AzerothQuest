@@ -100,4 +100,27 @@ assert(position("Frostmane Hold") < position("Tools for Steelgrill") and positio
 	"nearest first:\n" .. all)
 assert(not position("Stocking Jetsteam"), "no more than three:\n" .. all)
 assert(not position("A Far Away Errand") and not position("In Ironforge"), "optional and other-zone quests are left out:\n" .. all)
+
+-- A quest starter in the bags for a quest of another step: A Mangled Journal (Williden's Journal, Un'Goro Crater)
+-- looted while the guide stood elsewhere got no button. It is listed first, with the guide's title.
+local journal = {questId = 3884, text = "Williden's Journal (3884)", minLevel = 5, startItem = "A Mangled Journal",
+	startItemId = 11116, randomDrop = true, pickupWaypoint = place("A Mangled Journal", 57, 51, "Un'Goro Crater")}
+table.insert(state.activeGuide.steps, {zone = "Un'Goro Crater", questIds = {3884}, tasks = {journal}})
+addon.QuestItems.GetLootedQuestStarterItems = function()
+	return {{itemId = 11116, itemName = "A Mangled Journal"}, {itemId = 4444, itemName = "Old Letter", questId = 777,
+		questName = "An Old Letter"}, {itemId = 5555, itemName = "Done Letter", questId = 287}}
+end
+state.db.completedQuests[287] = nil
+addon.QuestState.isQuestSatisfied = (function(original)
+	return function(questId) return questId == 287 or original(questId) end
+end)(addon.QuestState.isQuestSatisfied)
+addon.Tracker.update()
+texts = {}
+for _, row in ipairs(addon.Tracker.createTracker().rows) do
+	if row.shown then texts[#texts + 1] = row.text.value or "" end
+end
+all = table.concat(texts, "\n")
+assert(position("Use:|r A Mangled Journal  |cff8b9299to start Williden's Journal"), "the journal gets a button:\n" .. all)
+assert(position("Use:|r Old Letter  |cff8b9299to start An Old Letter"), "a starter outside the guide too:\n" .. all)
+assert(not position("Done Letter"), "not for a quest already done:\n" .. all)
 print("PASS: the tracker lists the nearest quests to pick up")
