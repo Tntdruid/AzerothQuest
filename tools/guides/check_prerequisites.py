@@ -19,7 +19,7 @@ Listed for review only:
   the step order often cover them).
 
 Usage (from the AzerothQuest root):
-    python -I tools/guides/check_prerequisites.py <azerothcore root> <dbc dir> [Questie-335 root]
+    python -I tools/guides/check_prerequisites.py <azerothcore root> <dbc dir> [QuestieAzeroth root]
 """
 import os
 import subprocess
@@ -34,7 +34,7 @@ EXCEPTIONS = {
 }
 
 QUESTIE = sys.argv[3] if len(sys.argv) > 3 else \
-    "C:/Games/World of Warcraft Min Server/Interface/AddOns/Questie-335"
+    "C:/Games/World of Warcraft Min Server/Interface/AddOns/QuestieAzeroth"
 
 dump = subprocess.run(["lua", "-e", r'''
 local questieRoot = os.getenv("AQ_QUESTIE")

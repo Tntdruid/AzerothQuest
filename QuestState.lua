@@ -70,8 +70,33 @@ local function isQuestSkipped(questId)
 	return questId and state.db and state.db.skippedQuests and state.db.skippedQuests[questId] or false
 end
 
+-- A class quest whose chain teaches spells the character already knows (addon.QUEST_LEARNED_SPELLS): a level 24
+-- hunter made by playerbots, with a pet and Tame Beast, was told to take Taming the Beast from Dazalar. Not while the
+-- quest is in the log: then the player is doing it.
+local function isSpellKnown(spellId)
+	if IsSpellKnown then
+		return IsSpellKnown(spellId) and true or false
+	end
+	-- Without IsSpellKnown, a spell name looked up by name is only found in the player's spellbook.
+	local name = GetSpellInfo and GetSpellInfo(spellId)
+	return name ~= nil and GetSpellInfo(name) ~= nil
+end
+
+local function isRewardLearned(questId)
+	local spells = questId and addon.QUEST_LEARNED_SPELLS and addon.QUEST_LEARNED_SPELLS[questId]
+	if not spells or scanQuestLog()[questId] then
+		return false
+	end
+	for _, spellId in ipairs(spells) do
+		if not isSpellKnown(spellId) then
+			return false
+		end
+	end
+	return true
+end
+
 local function isQuestSatisfied(questId)
-	return isQuestCompleted(questId) or isQuestSkipped(questId)
+	return isQuestCompleted(questId) or isQuestSkipped(questId) or isRewardLearned(questId)
 end
 
 -- A quest in the log is never superseded: the player has it and the guide follows it.
@@ -744,7 +769,7 @@ local function getQuestTaskState(task)
 	local objectives = {}
 	local monsterTargetName, monsterTargetByPrefix, monsterTargetAlternates
 	for _, questId in ipairs(questIds) do
-		if isQuestCompleted(questId) then
+		if isQuestCompleted(questId) or isRewardLearned(questId) then
 			completeCount = completeCount + 1
 		elseif isQuestSkipped(questId) then
 			skippedCount = skippedCount + 1

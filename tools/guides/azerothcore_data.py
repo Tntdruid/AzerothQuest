@@ -162,7 +162,7 @@ class ServerData:
         if hasattr(self, "_questie_zones"):
             return self._questie_zones
         root = questie_root or os.environ.get(
-            "QUESTIE_ROOT", r"C:\Games\World of Warcraft Min Server\Interface\AddOns\Questie-335")
+            "QUESTIE_ROOT", r"C:\Games\World of Warcraft Min Server\Interface\AddOns\QuestieAzeroth")
         self._questie_zones = {}
         if not os.path.isdir(root):
             return self._questie_zones
@@ -462,6 +462,19 @@ end'''
                     entry[0].add(int(row["entry"]))
                     entry[1].update(targets.get(spell, ()))
         return makers
+
+    def learned_spells(self, spell_ids):
+        """{spell: (spells it teaches)} for `spell_ids` with Spell.dbc effect 36 (learn spell): Taming the Beast's
+        reward 1579 teaches Tame Beast, Call Pet and Dismiss Pet."""
+        rows, _ = self._read_dbc("Spell.dbc")
+        taught = {}
+        for row in rows:
+            fields = struct.unpack_from("<%dI" % (len(row) // 4), row)
+            if fields[0] in spell_ids:
+                spells = tuple(fields[116 + i] for i in range(3) if fields[71 + i] == 36 and fields[116 + i])
+                if spells:
+                    taught[fields[0]] = spells
+        return taught
 
     def profession_made(self, item_ids):
         """{item: profession name} for `item_ids` a profession recipe makes (Spell.dbc effect 24, taught through

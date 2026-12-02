@@ -4,6 +4,17 @@ Alle væsentlige ændringer i AzerothQuest dokumenteres her.
 
 ## Unreleased
 
+## 1.5.2 - 2026-12-02
+
+### Changed
+
+- The Questie fork is called QuestieAzeroth now, in a folder of its own, so it is not mistaken for other Questie-335 versions. AzerothQuest loads after it, as it did after Questie-335, and the guide tools read its data from there.
+
+### Fixed
+
+- Class quests that teach spells the character already knows count as done, with the rest of their chain: a level 24 hunter made by playerbots, with a pet and Tame Beast, was told to take Taming the Beast from Dazalar. From the server's quest rewards (`addon.QUEST_LEARNED_SPELLS`): the hunters' Taming the Beast chains and the mages' Arcane Refreshment.
+- Covert Ops - Alpha and Beta are done in one trip from Gaxim Rustfizzle in Stonetalon Mountains: the arrow handed in Alpha before doing Beta, though both objectives lie close together and both are handed in to Gaxim.
+
 ## 1.5.1 - 2026-11-30
 
 ### Fixed

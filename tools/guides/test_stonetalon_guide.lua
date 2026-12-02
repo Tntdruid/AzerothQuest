@@ -146,4 +146,14 @@ for _, questId in ipairs({6545, 6546, 6547}) do
 		("Warsong update %d is only offered while The Warsong Reports is active"):format(questId))
 end
 
+-- Covert Ops - Alpha and Beta, both from Gaxim with their objectives close together: the arrow handed in Alpha before
+-- doing Beta. Neither hand-in has turninPriority, so both are done in one trip.
+local allianceTasks = {}
+for _, task in ipairs(steps[1].tasks) do
+	if type(task) == "table" then allianceTasks[task.questId] = task end
+end
+for _, questId in ipairs({1079, 1080}) do
+	assert(not allianceTasks[questId].turninPriority, ("Covert Ops %d is handed in with the other, not first"):format(questId))
+end
+
 print("PASS: Stonetalon Alliance chain, required quest gates, race gates, and waypoints")

@@ -5,11 +5,11 @@
 #
 # Usage (from anywhere):
 #   powershell -ExecutionPolicy Bypass -File tools/run_checks.ps1 [-Core D:\azerothcore-wotlk] [-Dbc <dbc dir>]
-#       [-Questie <Questie-335 folder>] [-Only objectives,waypoints]
+#       [-Questie <QuestieAzeroth folder>] [-Only objectives,waypoints]
 param(
     [string]$Core = 'D:\azerothcore-wotlk',
     [string]$Dbc = '',
-    [string]$Questie = 'C:\Games\World of Warcraft Min Server\Interface\AddOns\Questie-335',
+    [string]$Questie = 'C:\Games\World of Warcraft Min Server\Interface\AddOns\QuestieAzeroth',
     [string[]]$Only = @()
 )
 $ErrorActionPreference = 'Stop'

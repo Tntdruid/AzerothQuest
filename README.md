@@ -40,9 +40,9 @@ Restart the game afterwards (not only `/reload`). `/aq` shows the commands.
 
 AzerothQuest works with **[QuestieAzeroth](https://github.com/Tntdruid/QuestieAzeroth)**, a Questie-335 fork for
 AzerothCore with mod-individual-progression: its quest data follows the progression stages and knows the
-quests of mod-azerothquest-pack. Add `https://github.com/Tntdruid/QuestieAzeroth` to the AddOn Update Tool, or
-download its latest release and put it in `Interface\AddOns` as a folder named `Questie-335`. AzerothQuest also
-runs on its own.
+quests of mod-azerothquest-pack. Add `https://github.com/Tntdruid/QuestieAzeroth` to the AddOn Update Tool (or
+find it under *Browse*), or download its latest release and put it in `Interface\AddOns` as a folder named
+`QuestieAzeroth`. Only one Questie can run at a time. AzerothQuest also runs on its own.
 
 ### Optional
 

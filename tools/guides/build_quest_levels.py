@@ -524,6 +524,26 @@ for quest in sorted(crafted):
     lines.append("	[%d] = {%s}," % (quest, ", ".join('{%d, "%s", "%s"}' % (item, name.replace('"', '\\"'), profession)
                                                     for item, name, profession in sorted(crafted[quest]))))
 print("crafted quest items: %d quests" % len(crafted), file=sys.stderr)
+# Quests whose reward teaches spells (RewardSpell with Spell.dbc effect 36), and the quests of the chain before them:
+# a character that knows those spells already has no use for the chain. A level 24 hunter from playerbots, with a
+# pet and Tame Beast, was told to take Taming the Beast from Dazalar.
+# Class quests only: there the spell is the point. Badlands Reagent Run teaches a recipe too, but is done for its XP.
+class_quests = {int(row["ID"]) for row in server.rows("quest_template_addon") if int(row["AllowableClasses"] or 0)}
+reward_spells = {int(row["ID"]): int(row["RewardSpell"] or 0) for row in server.rows("quest_template")
+                 if int(row["ID"]) in quests and int(row["ID"]) in class_quests and int(row["RewardSpell"] or 0)}
+taught = server.learned_spells(set(reward_spells.values()))
+previous_quest = {int(row["ID"]): int(row["PrevQuestID"] or 0) for row in server.rows("quest_template_addon")}
+learned = {quest: taught[spell] for quest, spell in reward_spells.items() if spell in taught}
+for quest in sorted(learned):
+    step = previous_quest.get(quest, 0)
+    while step and step in quests and step not in learned:
+        learned[step] = learned[quest]
+        step = previous_quest.get(step, 0)
+lines += ["}", "", "-- Guide quest = the spells it or a later quest of its chain teaches (all known: nothing left to learn).",
+          "addon.QUEST_LEARNED_SPELLS = {"]
+for quest in sorted(learned):
+    lines.append("	[%d] = {%s}," % (quest, ", ".join(map(str, learned[quest]))))
+print("quests teaching spells: %d" % len(learned), file=sys.stderr)
 objective_places, route_notes, preparations = objective_spots.generate(server)
 lines += objective_spots.lua_lines(objective_places)
 lines += objective_spots.route_lua_lines(route_notes)

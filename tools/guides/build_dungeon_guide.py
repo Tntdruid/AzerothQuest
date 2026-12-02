@@ -22,7 +22,7 @@ from azerothcore_data import ServerData  # noqa: E402
 
 CORE, DBC = sys.argv[1], sys.argv[2]
 QUESTIE = sys.argv[3] if len(sys.argv) > 3 else \
-    r"C:\Games\World of Warcraft Min Server\Interface\AddOns\Questie-335"
+    r"C:\Games\World of Warcraft Min Server\Interface\AddOns\QuestieAzeroth"
 ALLIANCE_RACES = ["Human", "Dwarf", "Gnome", "NightElf", "Draenei"]
 HORDE_RACES = ["Orc", "Scourge", "Tauren", "Troll", "BloodElf"]
 ALLIANCE_MASK, HORDE_MASK = 1101, 690

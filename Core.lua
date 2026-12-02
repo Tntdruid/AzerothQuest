@@ -1462,7 +1462,7 @@ function addon:OnInitialize()
 			autoTurnInQuests = false,
 			gearUpgradeAdvisor = false,
 			gearUpgradePopup = true,
-			questLevelLead = 5,
+			questLevelLead = 3,
 			flightTimerBar = true,
 			learnedWaypoints = true,
 			declinedUpgrades = {},

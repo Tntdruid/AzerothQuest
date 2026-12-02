@@ -1,5 +1,5 @@
 local questieRoot = assert(arg[1],
-	"Usage: lua tools/guides/check_quest_chains.lua <Questie-335 root> (run from the AzerothQuest root)")
+	"Usage: lua tools/guides/check_quest_chains.lua <QuestieAzeroth root> (run from the AzerothQuest root)")
 questieRoot = questieRoot:gsub("\\", "/"):gsub("/$", "")
 
 local function readQuestieData()

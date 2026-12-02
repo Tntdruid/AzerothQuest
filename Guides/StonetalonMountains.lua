@@ -143,10 +143,12 @@ local alliance = section(allianceRaces, {
 		{prerequisiteQuestIds = {1075}, waypointPriority = true, turninPriority = true}),
 	task(1077, "Special Delivery for Gaxim", 17, mauren, nil, gaxim,
 		{prerequisiteQuestIds = {1076}, navigateToTurnin = true, waypointPriority = true, turninPriority = true}),
+	-- Alpha and Beta are done in one trip from Gaxim: no turninPriority, so neither hand-in comes before the other's
+	-- objective (the arrow went back to Gaxim between the two).
 	task(1079, "Covert Ops - Alpha", 17, gaxim, stonetalon("Venture Co. Engineering Plans", 66.09, 51.33), gaxim,
-		{prerequisiteQuestIds = {1074, 1077}, waypointPriority = true, turninPriority = true}),
+		{prerequisiteQuestIds = {1074, 1077}, waypointPriority = true}),
 	task(1080, "Covert Ops - Beta", 17, gaxim, stonetalon("Venture Co. Documents at Windshear Mine", 74.46, 59.3), gaxim,
-		{prerequisiteQuestIds = {1077, 1074}, waypointPriority = true, turninPriority = true}),
+		{prerequisiteQuestIds = {1077, 1074}, waypointPriority = true}),
 	task(1091, "Kaela's Update", 17, gaxim, nil, kaela,
 		{prerequisiteQuestIds = {1079, 1080}, navigateToTurnin = true, waypointPriority = true, turninPriority = true}),
 	task(1083, "Enraged Spirits", 20, kaela, stonetalon("Fire spirits in the Charred Vale (Smoldering Embers)", 34.14, 63.66), kaela,

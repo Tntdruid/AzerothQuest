@@ -813,13 +813,13 @@ addon.QUEST_ELITES = {
 	[8957] = {"Gyth", 62},
 	[8959] = {"Kirtonos the Herald", 60},
 	[8962] = {"Hive'Regal Hive Lord", 61},
-	[8963] = {"Frostmaul Giant", 60},
+	[8963] = {"Frostmaul Preserver", 60},
 	[8964] = {"Scarlet Praetorian", 57},
 	[8966] = {"Mor Grayhoof", 60},
 	[8967] = {"Isalien", 60},
 	[8968] = {"Jarien", 60},
 	[8969] = {"Kormok", 60},
-	[8985] = {"Frostmaul Giant", 60},
+	[8985] = {"Frostmaul Preserver", 60},
 	[8986] = {"Hive'Regal Hive Lord", 61},
 	[8987] = {"Scarlet Praetorian", 57},
 	[8989] = {"Mor Grayhoof", 60},
@@ -5669,6 +5669,29 @@ addon.QUEST_CRAFTED_ITEMS = {
 	[8994] = {{13512, "Flask of Supreme Power", "Alchemy"}},
 	[11650] = {{39682, "Overcharged Capacitor", "Engineering"}},
 	[12888] = {{39682, "Overcharged Capacitor", "Engineering"}},
+}
+
+-- Guide quest = the spells it or a later quest of its chain teaches (all known: nothing left to learn).
+addon.QUEST_LEARNED_SPELLS = {
+	[6061] = {1515, 883, 2641},
+	[6062] = {1515, 883, 2641},
+	[6063] = {1515, 883, 2641},
+	[6064] = {1515, 883, 2641},
+	[6082] = {1515, 883, 2641},
+	[6083] = {1515, 883, 2641},
+	[6084] = {1515, 883, 2641},
+	[6085] = {1515, 883, 2641},
+	[6087] = {1515, 883, 2641},
+	[6088] = {1515, 883, 2641},
+	[6101] = {1515, 883, 2641},
+	[6102] = {1515, 883, 2641},
+	[7463] = {10140},
+	[9484] = {1515, 883, 2641},
+	[9485] = {1515, 883, 2641},
+	[9486] = {1515, 883, 2641},
+	[9591] = {1515, 883, 2641},
+	[9592] = {1515, 883, 2641},
+	[9593] = {1515, 883, 2641},
 }
 
 -- Guide quest = objective spots from the server's spawns (tools/guides/objective_spots.py):
