@@ -539,6 +539,37 @@ for quest in sorted(learned):
     while step and step in quests and step not in learned:
         learned[step] = learned[quest]
         step = previous_quest.get(step, 0)
+# Questie's nextQuestInChain (field 22): "if this quest is active or finished, the current quest is not available
+# anymore". Ziz Fizziks (1483) leads to Super Reaper 6000 (1093), which the server lets anyone take without it: with
+# the chain done the arrow still sent the player to Ratchet for Ziz Fizziks. Deliveries only (no objectives): a quest
+# to kill or collect something is worth doing on its own, while a walk to the next giver has no point once the
+# chain is past it.
+delivery_set = set(deliveries)
+questie_root = os.environ.get("QUESTIE_ROOT", r"C:\Games\World of Warcraft Min Server\Interface\AddOns\QuestieAzeroth")
+next_in_chain = {}
+questie_db = os.path.join(questie_root, "Database", "Wotlk", "wotlkQuestDB.lua")
+if os.path.isfile(questie_db):
+    dumped = subprocess.run(["lua", "-e", r'''
+local db = {}
+QuestieLoader = {ImportModule = function() return db end}
+assert(loadfile(os.getenv("AQ_QUESTIE_DB")))()
+for id, quest in pairs(assert((loadstring or load)(db.questData))()) do
+	if type(quest[22]) == "number" and quest[22] > 0 then print(id, quest[22]) end
+end'''], capture_output=True, text=True, check=True,
+                            env=dict(os.environ, AQ_QUESTIE_DB=questie_db)).stdout
+    for line in dumped.split("\n"):
+        if line.strip():
+            quest, following = map(int, line.split())
+            if quest in delivery_set and following in quests and following != quest:
+                next_in_chain[quest] = following
+else:
+    print("Questie not found at %s: no QUEST_NEXT_IN_CHAIN" % questie_root, file=sys.stderr)
+lines += ["}", "", "-- Guide delivery = the guide quest after it in Questie's chain (nextQuestInChain): taken or done, it closes this one.",
+          "addon.QUEST_NEXT_IN_CHAIN = {"]
+ids = sorted(next_in_chain)
+for start in range(0, len(ids), 12):
+    lines.append("	" + " ".join("[%d] = %d," % (quest, next_in_chain[quest]) for quest in ids[start:start + 12]))
+print("next quest in chain: %d quests" % len(next_in_chain), file=sys.stderr)
 lines += ["}", "", "-- Guide quest = the spells it or a later quest of its chain teaches (all known: nothing left to learn).",
           "addon.QUEST_LEARNED_SPELLS = {"]
 for quest in sorted(learned):

@@ -1333,6 +1333,70 @@ addon:AddTasksToStep("kalimdor", "Ashenvale: Horde at Zoram'gar", "Horde", {
 	},
 })
 
+addon:AddTasksToStep("kalimdor", "Ashenvale: Raene's Cleansing", "Alliance", {
+	{
+		questId = 900106,
+		text = "Thistlefur Shamans (900106)",
+		minLevel = 21,
+		packItem = 900033,
+		pickupWaypoint = waypoint(1, "Ashenvale", "Sentinel Thenysil", 34.89, 49.79),
+		objectiveWaypoints = {
+			{objectiveText = "Thistlefur Shaman", waypoint = waypoint(1, "Ashenvale", "Thistlefur Shaman", 35.90, 36.64)},
+			{objectiveText = "Thistlefur Avenger", waypoint = waypoint(1, "Ashenvale", "Thistlefur Avenger", 36.64, 36.06)},
+		},
+		turninWaypoint = waypoint(1, "Ashenvale", "Sentinel Thenysil", 34.89, 49.79),
+		optional = true,
+	},
+	{
+		questId = 900107,
+		text = "Howlers in the Night (900107)",
+		minLevel = 21,
+		packItem = 900033,
+		pickupWaypoint = waypoint(1, "Ashenvale", "Shindrell Swiftfire", 34.67, 48.84),
+		objectiveWaypoints = {
+			{objectiveText = "Ghostpaw Claw", waypoint = waypoint(1, "Ashenvale", "Ghostpaw Howler", 56.44, 71.85)},
+		},
+		turninWaypoint = waypoint(1, "Ashenvale", "Shindrell Swiftfire", 34.67, 48.84),
+		optional = true,
+	},
+	{
+		questId = 900108,
+		text = "The Laughing Sisters (900108)",
+		minLevel = 22,
+		packItem = 900033,
+		pickupWaypoint = waypoint(1, "Ashenvale", "Pelturas Whitemoon", 37.37, 51.79),
+		objectiveWaypoints = {
+			{objectiveText = "Laughing Sister", waypoint = waypoint(1, "Ashenvale", "Laughing Sister", 59.83, 54.69)},
+		},
+		turninWaypoint = waypoint(1, "Ashenvale", "Pelturas Whitemoon", 37.37, 51.79),
+		optional = true,
+	},
+	{
+		questId = 900109,
+		text = "Shapers of Shadethicket (900109)",
+		minLevel = 22,
+		packItem = 900033,
+		pickupWaypoint = waypoint(1, "Ashenvale", "Raene Wolfrunner", 36.62, 49.58),
+		objectiveWaypoints = {
+			{objectiveText = "Shadethicket Wood Shaper", waypoint = waypoint(1, "Ashenvale", "Shadethicket Wood Shaper", 32.02, 67.42)},
+		},
+		turninWaypoint = waypoint(1, "Ashenvale", "Raene Wolfrunner", 36.62, 49.58),
+		optional = true,
+	},
+	{
+		questId = 900110,
+		text = "Venomspitter Glands (900110)",
+		minLevel = 22,
+		packItem = 900033,
+		pickupWaypoint = waypoint(1, "Ashenvale", "Faldreas Goeth'Shael", 35.77, 49.10),
+		objectiveWaypoints = {
+			{objectiveText = "Venomspitter Gland", waypoint = waypoint(1, "Ashenvale", "Wildthorn Venomspitter", 57.19, 73.51)},
+		},
+		turninWaypoint = waypoint(1, "Ashenvale", "Faldreas Goeth'Shael", 35.77, 49.10),
+		optional = true,
+	},
+})
+
 addon:AddTasksToStep("kalimdor", "Azshara", "Alliance", {
 	{
 		questId = 900031,

@@ -696,7 +696,7 @@ local function stepHasQuestInZone(step, zoneName)
 	for _, task in ipairs(step.tasks or {}) do
 		if type(task) == "table"
 			and taskIsPlayerRaceAvailable(task)
-			and isTaskRequired(task)
+			and (isTaskRequired(task) or task.packItem)
 			and taskHasWaypointInZone(task, zoneName)
 			and not isTaskCompleted(task)
 			and (not task.minLevel or level >= task.minLevel) then
@@ -719,7 +719,10 @@ local function stepHasActionableQuest(step)
 	for _, task in ipairs(step.tasks or {}) do
 		-- A delivery above the lead (see raiseTaskLevels) is done in passing, not a reason to pick the step.
 		local passingOnly = task.leadMinLevel and level < task.leadMinLevel and not questLog[task.questId]
-		if type(task) == "table" and isTaskRequired(task) and taskIsPlayerRaceAvailable(task)
+		-- The quest pack's quests are optional (they never hold a step) but are something to do now: without them
+		-- counting, a level 23 in Ashenvale was sent on to Eastern Kingdoms past the pack's Astranaar quests.
+		-- taskIsPlayerRaceAvailable leaves them out on a server without the pack.
+		if type(task) == "table" and (isTaskRequired(task) or task.packItem) and taskIsPlayerRaceAvailable(task)
 			and not isTaskCompleted(task) and not passingOnly then
 			if questLog[task.questId] then
 				-- A red quest in the log (Wand over Fist, level 38, at 32) is not something to do now

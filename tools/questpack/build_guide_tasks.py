@@ -44,7 +44,7 @@ STEPS = {
     "Tanaris": ("kalimdor", "Tanaris: Gadgetzan and Steamwheedle Port", "Tanaris: Gadgetzan and Steamwheedle Port"),
     "The Barrens": ("kalimdor", None, "The Barrens: Camp Taurajo"),
     "Darkshore": ("kalimdor", "Darkshore: Auberdine to Ashenvale", None),
-    "Ashenvale": ("kalimdor", None, "Ashenvale: Horde at Splintertree Post"),
+    "Ashenvale": ("kalimdor", "Ashenvale: Raene's Cleansing", "Ashenvale: Horde at Splintertree Post"),
 }
 # (first quest, last quest, a quest item of the pack): the guide offers a pack's quests only when the server knows
 # that item (QuestState.isPackInstalled), so a server without the pack is not sent to quests it does not have.
@@ -59,6 +59,7 @@ PACKS = [
     (900079, 900092, 900025),  # Western Plaguelands
     (900093, 900100, 900029),  # Eastern Plaguelands
     (900101, 900105, 900031),  # Searing Gorge and Blasted Lands, levels 46-55
+    (900106, 900110, 900033),  # Ashenvale for the Alliance, levels 21-27
 ]
 
 

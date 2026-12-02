@@ -72,14 +72,14 @@ level = 56
 zone = "Un'Goro Crater"
 step = current()
 assert(step and step.zone == "Un'Goro Crater: Marshal's Refuge", "in Un'Goro Crater its step: " .. tostring(step and step.zone))
--- And the other way: Kalimdor continues with Eastern Kingdoms' steps from 45, its own only, not its steps back.
+-- And the other way: Kalimdor continues with Eastern Kingdoms' steps from 18, its own only, not its steps back.
 local kalimdor, ekSteps, ownSteps, plaguelandsThere = addon.guides.kalimdor, {}, {}, false
 for index = 1, guide.ownStepCount do ekSteps[guide.steps[index]] = true end
 for _, s in ipairs(kalimdor.steps) do
 	assert(not ownSteps[s], "a step only once: " .. tostring(s.zone))
 	ownSteps[s] = true
 	if ekSteps[s] then
-		assert(s.minLevel >= 45, s.zone .. " is from 45")
+		assert(s.minLevel >= 18, s.zone .. " is from 18")
 		plaguelandsThere = plaguelandsThere or s.zone == "Eastern Plaguelands: Light's Hope Chapel"
 	end
 end

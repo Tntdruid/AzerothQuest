@@ -402,6 +402,30 @@ local function markPassingBreadcrumbs(steps)
 	end
 end
 
+-- A delivery whose next quest (Questie's nextQuestInChain, addon.QUEST_NEXT_IN_CHAIN) is taken or done has no point
+-- left, even where the server does not call it a breadcrumb: Ziz Fizziks (1483) sends the player from Ratchet to Ziz
+-- for Super Reaper 6000 (1093). With that chain taken without it, Gerenzo Wrenchwhistle in the log, the arrow still
+-- went to Ratchet for Ziz Fizziks.
+local function linkLeadIns(steps)
+	local nextInChain = addon.QUEST_NEXT_IN_CHAIN or {}
+	for _, step in ipairs(steps) do
+		for _, task in ipairs(step.tasks or {}) do
+			local following = type(task) == "table" and task.questId and nextInChain[task.questId]
+			if following then
+				local superseded = task.supersededByQuestIds or {}
+				local listed = false
+				for _, other in ipairs(superseded) do
+					listed = listed or other == following
+				end
+				if not listed then
+					superseded[#superseded + 1] = following
+				end
+				task.supersededByQuestIds = superseded
+			end
+		end
+	end
+end
+
 -- The same quest from several givers (addon.QUEST_ALTERNATIVES: one title, one reward item) is done once: with
 -- Argent Dawn Commission done at Chillwind Camp (5401), the arrow went to Light's Hope for 5503.
 local function linkAlternativeQuests(steps)
@@ -779,6 +803,7 @@ function addon:FinalizeGuides()
 			raiseTaskLevels(steps)
 			linkRandomDropPrerequisites(steps)
 			markPassingBreadcrumbs(steps)
+			linkLeadIns(steps)
 			linkAlternativeQuests(steps)
 			noteTimedQuests(steps)
 			noteEliteQuests(steps)

@@ -2,8 +2,8 @@
 ## Title: AzerothQuest
 ## Notes: Lightweight standalone quest guide for WoW 3.3.5a
 ## Author: Tntdruid
-## Version: 1.5.2
-## OptionalDeps: !Astrolabe, TomTom, QuestieAzeroth, Questie-335
+## Version: 1.6.0
+## OptionalDeps: !Astrolabe, TomTom, QuestieAzeroth
 ## SavedVariables: AzerothQuestDB
 
 Libs\embeds.xml

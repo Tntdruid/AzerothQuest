@@ -4,6 +4,20 @@ Alle væsentlige ændringer i AzerothQuest dokumenteres her.
 
 ## Unreleased
 
+## 1.6.0 - 2026-12-02
+
+### Added
+
+- Quest pack: Ashenvale for the Alliance (`sql/2026-12-02_quest_pack_ashenvale_alliance.sql`), 5 quests for levels 21-27 from Astranaar's givers, for the gap at 22-24 where Ashenvale and Stonetalon had nothing left before Thousand Needles: Thistlefur Shamans, Howlers in the Night, The Laughing Sisters, Shapers of Shadethicket and Venomspitter Glands. Map areas for all 110 pack quests in `sql/2026-12-02_quest_pack_poi.sql`. With the pack on the server its quests count as something to do now, so the guide stays in Ashenvale for them before going on to Eastern Kingdoms.
+
+### Changed
+
+- The Kalimdor guide goes on in Eastern Kingdoms' steps from level 18 instead of 45, when its own steps only wait for a level: a level 23 night elf had nothing left in Ashenvale and Stonetalon before Thousand Needles, and is now sent to Redridge (handing in Retrieval for Mauren in Stormwind on the way), and back when the level is there.
+
+### Fixed
+
+- A walk to the next quest giver is left out once the quest it leads to is taken or done, from Questie's quest chains (`addon.QUEST_NEXT_IN_CHAIN`, deliveries only): a level 22 night elf with Gerenzo Wrenchwhistle in the log was sent from Ashenvale to Ratchet for Ziz Fizziks, the walk to Ziz for Super Reaper 6000, which the server does not call a breadcrumb.
+
 ## 1.5.2 - 2026-12-02
 
 ### Changed
