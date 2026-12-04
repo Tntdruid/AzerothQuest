@@ -1,7 +1,7 @@
 # Quest pack: Ashenvale for the Alliance, levels 21-27. A level 23 night elf had nothing left in Ashenvale and
 # Stonetalon: the quests there wait for 24 and up, and Thousand Needles starts at 25. Five quests from Astranaar's own
 # givers (Sentinel Thenysil, Shindrell Swiftfire, Pelturas Whitemoon, Raene Wolfrunner, Faldreas Goeth'Shael), on
-# mobs no Alliance quest kills or loots for itself: Thistlefur furbolgs, Ghostpaw Howlers, Laughing Sisters,
+# mobs no Alliance quest kills or loots for itself: Thistlefur furbolgs, Ghostpaw Howlers, Felslayers,
 # Shadethicket Wood Shapers and Wildthorn Venomspitters.
 # Build: python -I tools/questpack/build_quest_pack.py tools/questpack/ashenvale_alliance.py sql/2026-12-02_quest_pack_ashenvale_alliance.sql
 import os
@@ -13,7 +13,7 @@ TITLE = "Ashenvale for the Alliance, levels 21-27."
 HEADER = [
     "",
     "5 quests for the Alliance from Astranaar, for the gap at levels 22-24: the Thistlefur furbolgs, Ghostpaw",
-    "Howlers, Laughing Sisters, Shadethicket Wood Shapers and Wildthorn Venomspitters.",
+    "Howlers, Felslayers, Shadethicket Wood Shapers and Wildthorn Venomspitters.",
 ]
 
 ALLIANCE = 1101
@@ -39,12 +39,12 @@ QUESTS = [
           ret="Return to Shindrell Swiftfire in Astranaar.",
           ask="Do you have the claws?", done="Fine claws, and fewer howlers. Good hunting, $N.",
           races=ALLIANCE, item=(900033, 8)),
-    quest(900108, 3894, "Pelturas Whitemoon", "The Laughing Sisters", ASHENVALE, 22, 27,
-          log="Kill 10 Laughing Sisters in eastern Ashenvale, then return to Pelturas Whitemoon in Astranaar.",
-          text="Once they were the forest's own daughters, $N. Now the Laughing Sisters lure travellers off the paths in eastern Ashenvale, and those travellers are not seen again.$B$BIt grieves me to ask it. Put ten of them to rest.",
+    quest(900108, 3894, "Pelturas Whitemoon", "Felslayers of Ashenvale", ASHENVALE, 22, 27,
+          log="Kill 8 Felslayers in Ashenvale, then return to Pelturas Whitemoon in Astranaar.",
+          text="Demons walk in Ashenvale again, $N. The felslayers that prowl the western woods hunt anything touched by magic, and our druids are not safe from them.$B$BWe cannot let them grow in number. Slay eight of them.",
           ret="Return to Pelturas Whitemoon in Astranaar.",
-          ask="Is it done?", done="May they find the peace they lost. Thank you, $N.",
-          races=ALLIANCE, kill=[(4054, 10)]),
+          ask="Are the felslayers dealt with?", done="Eight fewer demons in our forest. Elune be thanked, and you, $N.",
+          races=ALLIANCE, kill=[(3774, 8)]),
     quest(900109, 3691, "Raene Wolfrunner", "Shapers of Shadethicket", ASHENVALE, 22, 27,
           log="Kill 6 Shadethicket Wood Shapers in southern Ashenvale, then return to Raene Wolfrunner in Astranaar.",
           text="The elementals of Shadethicket twist the living wood into shapes it was never meant to take, $N. The wood shapers are the worst of them.$B$BThey gather south of Astranaar, near the road to Stonetalon. Six of them, and the trees there can grow straight again.",

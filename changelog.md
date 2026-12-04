@@ -4,6 +4,14 @@ Alle væsentlige ændringer i AzerothQuest dokumenteres her.
 
 ## Unreleased
 
+## 1.6.1 - 2026-12-04
+
+### Fixed
+
+- Quests to pick up on another continent take the arrow there only three or more at a time: at 59 in Stormwind it went to Duke Hydraxis' island in Azshara for Poisoned Water and Stormers and Rumblers.
+- A flight lands outside the target's zone only where that is at least twice as near the target as the player: from Astranaar and Auberdine the arrow flew to Ratchet for Duke Hydraxis, across the sea from there.
+- The Ashenvale pack's third quest is Felslayers of Ashenvale (8 Felslayers in western Ashenvale): The Laughing Sisters asked the Alliance to kill Darnassus' own dryads, which are friendly to it. Run `sql/2026-12-02_quest_pack_ashenvale_alliance.sql` and `sql/2026-12-02_quest_pack_poi.sql` again. The pack's guide build now stops on any quest whose mobs are friendly to a faction it is for.
+
 ## 1.6.0 - 2026-12-02
 
 ### Added

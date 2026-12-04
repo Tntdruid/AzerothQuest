@@ -129,6 +129,23 @@ def main():
         return "waypoint(%d, %s, %s, %.2f, %.2f)" % (CONTINENT_INDEX.get(map_id, 2), lua(found[0]), lua(text),
                                                      found[1], found[2])
 
+    # A quest's mobs must be hostile to every faction it is for: The Laughing Sisters (900108) asked the Alliance to
+    # kill Darnassus' own dryads. Stops the build with the quests to fix.
+    friendly_targets = []
+    for quest_id, row in sorted(quests.items()):
+        races = int(row["AllowableRaces"])
+        factions = {name for name, mask in (("Alliance", ALLIANCE_MASK), ("Horde", HORDE_MASK)) if not races or races & mask}
+        targets = {int(row["RequiredNpcOrGo%d" % i]) for i in (1, 2) if int(row["RequiredNpcOrGo%d" % i]) > 0}
+        item = int(row["RequiredItemId1"])
+        targets |= {source[1] for source in item_sources.get(item, ()) if source[0] == "creature"} if item else set()
+        for target in sorted(targets):
+            clash = server.friendly_to(target) & factions
+            if clash:
+                friendly_targets.append("%d %s: %s %d is friendly to the %s" % (
+                    quest_id, clean(row["LogTitle"]), creatures.get(target, "?"), target, ", ".join(sorted(clash))))
+    if friendly_targets:
+        raise SystemExit("quests whose mobs cannot be killed:\n  " + "\n  ".join(friendly_targets))
+
     blocks = {}
     for quest_id, row in sorted(quests.items()):
         zone = zone_names.get(int(row["QuestSortID"]))

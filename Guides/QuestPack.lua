@@ -1361,12 +1361,12 @@ addon:AddTasksToStep("kalimdor", "Ashenvale: Raene's Cleansing", "Alliance", {
 	},
 	{
 		questId = 900108,
-		text = "The Laughing Sisters (900108)",
+		text = "Felslayers of Ashenvale (900108)",
 		minLevel = 22,
 		packItem = 900033,
 		pickupWaypoint = waypoint(1, "Ashenvale", "Pelturas Whitemoon", 37.37, 51.79),
 		objectiveWaypoints = {
-			{objectiveText = "Laughing Sister", waypoint = waypoint(1, "Ashenvale", "Laughing Sister", 59.83, 54.69)},
+			{objectiveText = "Felslayer", waypoint = waypoint(1, "Ashenvale", "Felslayer", 25.22, 60.88)},
 		},
 		turninWaypoint = waypoint(1, "Ashenvale", "Pelturas Whitemoon", 37.37, 51.79),
 		optional = true,

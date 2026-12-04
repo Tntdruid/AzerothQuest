@@ -523,6 +523,8 @@ local function collectOpenPickups(step, currentZone, playerContinent)
 	return #later > 0 and later or result
 end
 
+local MIN_CROSSING_PICKUPS = 3
+
 local function collectActionableWaypoints(step)
 	local timed = collectRunningTimers()
 	if #timed > 0 then
@@ -623,6 +625,26 @@ local function collectActionableWaypoints(step)
 					})
 				end
 			end
+		end
+	end
+	-- Quests to pick up on another continent are worth the boat for MIN_CROSSING_PICKUPS of them, not fewer: at 59 in
+	-- Stormwind the arrow went to Duke Hydraxis' island in Azshara for Poisoned Water and Stormers and Rumblers.
+	local crossingContinent = GetCurrentMapContinent and GetCurrentMapContinent()
+	if crossingContinent and crossingContinent >= 1 then
+		local across = 0
+		for _, entry in ipairs(result) do
+			if entry.status == "pickup" and entry.waypoint.continent ~= crossingContinent then
+				across = across + 1
+			end
+		end
+		if across > 0 and across < MIN_CROSSING_PICKUPS then
+			local kept = {}
+			for _, entry in ipairs(result) do
+				if not (entry.status == "pickup" and entry.waypoint.continent ~= crossingContinent) then
+					kept[#kept + 1] = entry
+				end
+			end
+			result = kept
 		end
 	end
 	-- Nothing to do in this step or this zone, while quests in the log can be done elsewhere: at level 21 in
@@ -1092,6 +1114,12 @@ local function findFlight(target)
 		local landingZone = findZoneIndex(landing.continent, landing.mapZone)
 		local fromLanding = landingZone and getWaypointDistance(landing.continent, landingZone, landing.x, landing.y, target)
 		if direct and toDeparture and fromLanding and direct <= toDeparture + fromLanding then
+			return nil
+		end
+		-- Landing outside the target's zone, the walk from there is a straight line on the map, over sea and
+		-- mountains: only a landing at least twice as near the target as the player counts. From Astranaar and
+		-- Auberdine the arrow flew the player to Ratchet for Duke Hydraxis' island in Azshara.
+		if landing.mapZone ~= target.mapZone and direct and fromLanding and fromLanding * 2 > direct then
 			return nil
 		end
 		local departureZone = findZoneIndex(departure.continent, departure.mapZone)

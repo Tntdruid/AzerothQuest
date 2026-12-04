@@ -3,7 +3,7 @@
 -- AzerothQuest quest pack: Ashenvale for the Alliance, levels 21-27.
 --
 -- 5 quests for the Alliance from Astranaar, for the gap at levels 22-24: the Thistlefur furbolgs, Ghostpaw
--- Howlers, Laughing Sisters, Shadethicket Wood Shapers and Wildthorn Venomspitters.
+-- Howlers, Felslayers, Shadethicket Wood Shapers and Wildthorn Venomspitters.
 --
 -- Built by tools/questpack/build_quest_pack.py: QuestLevel -1 with XP and money by the player's level,
 -- MinLevel and MaxLevel within the zone's levels, quest-required multi-drop quest items copied from
@@ -47,11 +47,11 @@ INSERT INTO `quest_template` (`ID`, `QuestType`, `QuestLevel`, `MinLevel`, `Ques
 	'Hear that howling at night, $C? The Ghostpaw packs in the south-east have grown, and their howlers lead them closer to our roads every week.$B$BA hunter learns from the claws of what she hunts. Bring me eight claws from the howlers, and our patrols will sleep easier.',
 	'', 'Return to Shindrell Swiftfire in Astranaar.',
 	0, 0, 0, 0, 900033, 8, 0),
-(900108, 2, -1, 22, 331, 0, 0, 5, 0, 5, 8, 1101, 'The Laughing Sisters',
-	'Kill 10 Laughing Sisters in eastern Ashenvale, then return to Pelturas Whitemoon in Astranaar.',
-	'Once they were the forest''s own daughters, $N. Now the Laughing Sisters lure travellers off the paths in eastern Ashenvale, and those travellers are not seen again.$B$BIt grieves me to ask it. Put ten of them to rest.',
+(900108, 2, -1, 22, 331, 0, 0, 5, 0, 5, 8, 1101, 'Felslayers of Ashenvale',
+	'Kill 8 Felslayers in Ashenvale, then return to Pelturas Whitemoon in Astranaar.',
+	'Demons walk in Ashenvale again, $N. The felslayers that prowl the western woods hunt anything touched by magic, and our druids are not safe from them.$B$BWe cannot let them grow in number. Slay eight of them.',
 	'', 'Return to Pelturas Whitemoon in Astranaar.',
-	4054, 0, 10, 0, 0, 0, 0),
+	3774, 0, 8, 0, 0, 0, 0),
 (900109, 2, -1, 22, 331, 0, 0, 5, 0, 5, 8, 1101, 'Shapers of Shadethicket',
 	'Kill 6 Shadethicket Wood Shapers in southern Ashenvale, then return to Raene Wolfrunner in Astranaar.',
 	'The elementals of Shadethicket twist the living wood into shapes it was never meant to take, $N. The wood shapers are the worst of them.$B$BThey gather south of Astranaar, near the road to Stonetalon. Six of them, and the trees there can grow straight again.',
@@ -75,7 +75,7 @@ DELETE FROM `quest_request_items` WHERE `ID` BETWEEN 900106 AND 900110;
 INSERT INTO `quest_request_items` (`ID`, `EmoteOnComplete`, `EmoteOnIncomplete`, `CompletionText`, `VerifiedBuild`) VALUES
 (900106, 1, 1, 'Have you been to Thistlefur Village?', 0),
 (900107, 1, 1, 'Do you have the claws?', 0),
-(900108, 1, 1, 'Is it done?', 0),
+(900108, 1, 1, 'Are the felslayers dealt with?', 0),
 (900109, 1, 1, 'Are the wood shapers gone?', 0),
 (900110, 1, 1, 'Have you the glands?', 0);
 
@@ -83,7 +83,7 @@ DELETE FROM `quest_offer_reward` WHERE `ID` BETWEEN 900106 AND 900110;
 INSERT INTO `quest_offer_reward` (`ID`, `Emote1`, `RewardText`, `VerifiedBuild`) VALUES
 (900106, 1, 'The forest is quieter already. Elune watches over you, $N.', 0),
 (900107, 1, 'Fine claws, and fewer howlers. Good hunting, $N.', 0),
-(900108, 1, 'May they find the peace they lost. Thank you, $N.', 0),
+(900108, 1, 'Eight fewer demons in our forest. Elune be thanked, and you, $N.', 0),
 (900109, 1, 'I can almost hear the trees sigh with relief. Well done.', 0),
 (900110, 1, 'Careful now... yes, these will do nicely. My thanks.', 0);
 

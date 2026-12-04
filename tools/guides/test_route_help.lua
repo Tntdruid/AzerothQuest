@@ -150,6 +150,26 @@ TaxiFrame = stub()
 for index = 1, #nodes do _G["TaxiButton" .. index] = stub() end
 CreateFrame = function() return stub() end
 assert(Waypoints.markPlannedFlight() == 3, "Thelsamar is marked on the taxi map")
+-- A landing outside the target's zone counts only when it is at least twice as near the target as the player: from
+-- Astranaar the arrow flew a level 59 to Ratchet for Duke Hydraxis' island in Azshara, which has no known flight path.
+local astranaar, ratchet
+for _, entry in ipairs(addon.FLIGHT_MASTERS) do
+	if entry.node == "Astranaar, Ashenvale" then astranaar = entry end
+	if entry.node == "Ratchet, The Barrens" and entry.faction ~= "Horde" then ratchet = entry end
+end
+assert(astranaar and ratchet, "FlightMasters.lua lists Astranaar and Ratchet")
+local hydraxis = {continent = 1, mapZone = "Azshara", text = "Duke Hydraxis", x = 79.3, y = 73.7}
+GetMapZones = function() return "Ashenvale", "Azshara", "The Barrens" end
+GetCurrentMapContinent = function() return 1 end
+GetRealZoneText = function() return "Ashenvale" end
+GetPlayerMapPosition = function() return 0.39, 0.439 end
+state.db.knownFlightPaths = {["Astranaar, Ashenvale"] = true, ["Ratchet, The Barrens"] = true}
+setYards(39, 43.9, hydraxis, 7179)
+setYards(39, 43.9, astranaar, 400)
+setYards(ratchet.x, ratchet.y, hydraxis, 5000)
+assert(not Waypoints.planTravel(hydraxis), "Ratchet is not much nearer the island than Astranaar: no flight there")
+-- Twice as near still flies: Thelsamar for Lotwil Veriatus above.
+GetCurrentMapContinent = function() return 2 end
 Astrolabe = nil
 
 print("PASS: route help flies via known flight paths and names the target's zone")

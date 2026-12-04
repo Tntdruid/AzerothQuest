@@ -463,6 +463,29 @@ end'''
                     entry[1].update(targets.get(spell, ()))
         return makers
 
+    def friendly_to(self, creature_entry):
+        """The factions ('Alliance', 'Horde') a creature is friendly to, from its faction's FactionTemplate.dbc row
+        against the players' templates (1 human, 2 orc): such a creature cannot be killed for a quest. The Laughing
+        Sisters of Ashenvale are Darnassus' (friendly to the Alliance)."""
+        if not hasattr(self, "_faction_templates"):
+            rows, _ = self._read_dbc("FactionTemplate.dbc")
+            self._faction_templates = {}
+            for row in rows:
+                fields = struct.unpack_from("<14I", row)
+                self._faction_templates[fields[0]] = fields
+            self._creature_factions = {int(r["entry"]): int(r["faction"]) for r in self.rows("creature_template")}
+        creature = self._faction_templates.get(self._creature_factions.get(creature_entry, 0))
+        friendly = set()
+        for name, template_id in (("Alliance", 1), ("Horde", 2)):
+            player = self._faction_templates.get(template_id)
+            if not creature or not player:
+                continue
+            # id, faction, flags, ourMask, friendlyMask, hostileMask, enemies[4], friends[4]
+            hostile = (player[1] and player[1] in creature[6:10]) or creature[5] & player[3]
+            if not hostile and ((player[1] and player[1] in creature[10:14]) or creature[4] & player[3]):
+                friendly.add(name)
+        return friendly
+
     def learned_spells(self, spell_ids):
         """{spell: (spells it teaches)} for `spell_ids` with Spell.dbc effect 36 (learn spell): Taming the Beast's
         reward 1579 teaches Tame Beast, Call Pet and Dismiss Pet."""
