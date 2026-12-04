@@ -762,6 +762,88 @@ isInsideInstance = function(waypoint)
 end
 
 -- Player position in the current zone, or nil if it cannot be read
+-- A zone map Astrolabe has no size for: a client with an added map (Northshire Valley as a map of its own, zone 35 of
+-- Eastern Kingdoms) gave positions on it, Astrolabe placed them in the continent's corner, and Theocritus in Elwynn
+-- Forest was 28,000 yards from Northshire. Such a map is measured as size 0.
+local function isUnknownZone(continent, zone)
+	local Astrolabe = getAstrolabe and getAstrolabe()
+	if not (Astrolabe and zone and zone > 0) then
+		return false
+	end
+	local ok, distance = pcall(Astrolabe.ComputeDistance, Astrolabe, continent, zone, 0, 0, continent, zone, 1, 1)
+	return not ok or not distance or distance == 0
+end
+
+-- The real zone under the player on such a map (the guide's zone, Elwynn Forest), from the continent's map:
+-- (zone index, x, y, zone name), or nil. The zone where the point lies most centrally wins.
+local resolvedZone
+
+-- The zone names the guides' places use (Elwynn Forest, Stormwind City...), gathered once. A map that is none of them
+-- (Northshire Valley, even with Astrolabe knowing its size from the WDM patch) is placed on the guide's zone under it:
+-- Brother Paxton's hand-in, in another step, got no arrow, as the zone did not match.
+local guideZoneNames
+local function isGuideZone(name)
+	-- Built again while empty: the guides register after this file, and a call before them found none.
+	if not guideZoneNames or not next(guideZoneNames) then
+		guideZoneNames = {}
+		local function add(waypoint)
+			if type(waypoint) == "table" and waypoint.mapZone then
+				guideZoneNames[waypoint.mapZone] = true
+			end
+		end
+		for _, guide in pairs(addon.guides or {}) do
+			for _, step in ipairs(guide.steps or {}) do
+				for _, task in ipairs(step.tasks or {}) do
+					if type(task) == "table" then
+						add(task.pickupWaypoint)
+						add(task.turninWaypoint)
+						add(task.objectiveWaypoint)
+						for _, objective in ipairs(task.objectiveWaypoints or {}) do
+							add(objective.waypoint)
+						end
+					end
+				end
+			end
+		end
+	end
+	return name and guideZoneNames[name] or false
+end
+
+local function zoneNameOf(continent, zone)
+	for _, name in ipairs((GetMapZones and {GetMapZones(continent)} or {})) do
+		if type(name) == "string" and findZoneIndex(continent, name) == zone then
+			return name
+		end
+	end
+end
+
+local function placeOnKnownZone(continent)
+	local Astrolabe = getAstrolabe and getAstrolabe()
+	if not (Astrolabe and SetMapZoom and GetMapZones) then
+		return nil
+	end
+	SetMapZoom(continent)
+	local cx, cy = GetPlayerMapPosition("player")
+	SetMapToCurrentZone()
+	if not cx or (cx == 0 and cy == 0) then
+		return nil
+	end
+	local best
+	for _, name in ipairs({GetMapZones(continent)}) do
+		local zone = type(name) == "string" and findZoneIndex(continent, name)
+		if zone and not isUnknownZone(continent, zone) and (isGuideZone(name) or not next(guideZoneNames or {})) then
+			local ok, x, y = pcall(Astrolabe.TranslateWorldMapPosition, Astrolabe, continent, 0, cx, cy, continent, zone)
+			if ok and x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1 then
+				local edge = math.max(math.abs(x - 0.5), math.abs(y - 0.5))
+				if not best or edge < best.edge then
+					best = {zone = zone, x = x * 100, y = y * 100, name = name, edge = edge}
+				end
+			end
+		end
+	end
+	return best
+end
+
 getPlayerZonePosition = function()
 	-- Do not change the map while the player has the world map open
 	if WorldMapFrame and WorldMapFrame:IsShown() or not SetMapToCurrentZone or not GetPlayerMapPosition then
@@ -772,7 +854,26 @@ getPlayerZonePosition = function()
 	if not x or (x == 0 and y == 0) then
 		return nil
 	end
-	return GetCurrentMapContinent(), GetCurrentMapZone(), x * 100, y * 100
+	local continent, zone = GetCurrentMapContinent(), GetCurrentMapZone()
+	-- Or a cave's floor map (the WDM patch's The Grizzled Den in Dun Morogh): the position is on the cave's map while
+	-- the zone says Dun Morogh.
+	local onFloor = GetCurrentMapDungeonLevel and (GetCurrentMapDungeonLevel() or 0) > 0
+	local mapName = continent and continent >= 1 and zoneNameOf(continent, zone)
+	local addedMap = mapName and addon.guides and next(addon.guides) and not isGuideZone(mapName)
+	if continent and continent >= 1 and (onFloor or addedMap or isUnknownZone(continent, zone)) then
+		local known = placeOnKnownZone(continent)
+		if known then
+			resolvedZone = {real = GetRealZoneText and GetRealZoneText(), name = known.name}
+			return continent, known.zone, known.x, known.y
+		end
+	end
+	resolvedZone = nil
+	return continent, zone, x * 100, y * 100
+end
+
+-- The zone name to compare with the guide's zones: the real zone under an added map (Steps.getCurrentZoneName).
+function Waypoints.getResolvedZoneName(realZoneName)
+	return resolvedZone and resolvedZone.real == realZoneName and resolvedZone.name or nil
 end
 
 local function recordFlightPathsNearPlayer(maxDistance)

@@ -31,6 +31,11 @@ local function buildLines()
 		step and step.returnStep and ", return step" or ""))
 
 	local zone = GetRealZoneText and GetRealZoneText()
+	-- On a map the client adds (Northshire Valley), the zone the guide uses too: "Northshire Valley (Elwynn Forest)".
+	local guideZone = addon.Steps.getCurrentZoneName and addon.Steps.getCurrentZoneName()
+	if zone and guideZone and guideZone ~= zone then
+		zone = ("%s (%s)"):format(zone, guideZone)
+	end
 	local subzone = GetSubZoneText and GetSubZoneText()
 	local _, _, x, y = addon.Waypoints.getPlayerZonePosition()
 	add(("Position: %s%s, %s"):format(zone or "?", (subzone and subzone ~= "") and (" / " .. subzone) or "",

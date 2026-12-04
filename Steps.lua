@@ -705,7 +705,11 @@ end
 
 local function getCurrentZoneName()
 	if GetRealZoneText then
-		return GetRealZoneText()
+		-- On a map the client adds (Northshire Valley), the zone the guide knows it by (Elwynn Forest).
+		local real = GetRealZoneText()
+		local resolved = addon.Waypoints and addon.Waypoints.getResolvedZoneName
+			and addon.Waypoints.getResolvedZoneName(real)
+		return resolved or real
 	end
 	if GetZoneText then
 		return GetZoneText()

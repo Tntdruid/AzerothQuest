@@ -4,6 +4,15 @@ Alle væsentlige ændringer i AzerothQuest dokumenteres her.
 
 ## Unreleased
 
+## 1.7.1 - 2026-12-04
+
+### Fixed
+
+- The bundled libraries load: WoW reads the paths in `Libs\embeds.xml` from that folder, they began with `Libs\`, and none of LibStub, Ace3 or Astrolabe was ever loaded (FrameXML.log). AzerothQuest ran only because another addon brought Ace3, and TomTom kept its own Astrolabe.
+- Maps a client patch adds, such as Northshire Valley as a map of its own, are placed on the real zone under them (Elwynn Forest), from the continent's map: Astrolabe has no size for them, so Theocritus in Elwynn Forest was 28,000 yards from Northshire and Brother Paxton's hand-in there got no arrow. Any map Astrolabe reports missing data for at login is handled the same way, and so are caves' floor maps out in the world (the WDM patch's The Grizzled Den in Dun Morogh), whose positions were read as the zone's, and any map the guides have no places in, even one Astrolabe knows: in "Northshire Valley" Brother Paxton's hand-in got no arrow.
+- The route planned its distances from the player only in the first zone of a continent: a zone list cut to its first name.
+- TomTom's arrow on such a map too: the bundled Astrolabe (revision 108, which TomTom uses as well) reads the player's position on the continent's map there. TomTom showed 27,186 yards to Brother Paxton, 20 yards away in Northshire. AzerothQuest now loads its Astrolabe itself, before TomTom: with the !Astrolabe addon disabled TomTom used its own revision 107, which has no size for the WDM patch's maps.
+
 ## 1.7.0 - 2026-12-04
 
 ### Added

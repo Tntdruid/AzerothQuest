@@ -40,7 +40,7 @@ Note:
 -- DO NOT MAKE CHANGES TO THIS LIBRARY WITHOUT FIRST CHANGING THE LIBRARY_VERSION_MAJOR
 -- STRING (to something unique) OR ELSE YOU MAY BREAK OTHER ADDONS THAT USE THIS LIBRARY!!!
 local LIBRARY_VERSION_MAJOR = "Astrolabe-0.4"
-local LIBRARY_VERSION_MINOR = tonumber(string.match("$Revision: 107 $", "(%d+)") or 1)
+local LIBRARY_VERSION_MINOR = tonumber(string.match("$Revision: 108 $", "(%d+)") or 1)
 
 if not DongleStub then
     error(LIBRARY_VERSION_MAJOR .. " requires DongleStub.")
@@ -274,6 +274,29 @@ end
 -- for the specified unit, including changing the current map zoom (if needed).  
 -- Map Zoom is returned to its previous setting before this function returns.  
 -- *****************************************************************************
+-- AzerothQuest (revision 108): a map Astrolabe has no size for (a client patch's Northshire Valley, zone 35 of
+-- Eastern Kingdoms) or a cave's floor map out in the world (The Grizzled Den) gave positions Astrolabe placed in the
+-- continent's corner: TomTom showed 27,000 yards to an NPC 20 yards away. There the position is read on the
+-- continent's map instead (zone 0), which Astrolabe measures right.
+local function OnContinentIfUnknown(self, C, Z, x, y)
+    if not (C and C >= 1 and Z and Z > 0) then
+        return C, Z, x, y;
+    end
+    local zoneData = WorldMapSize[C] and WorldMapSize[C][Z];
+    local floor = GetCurrentMapDungeonLevel and GetCurrentMapDungeonLevel() or 0;
+    if (zoneData and (zoneData.width or 0) > 0 and floor == 0) or self.WorldMapVisible then
+        return C, Z, x, y;
+    end
+    local lastCont, lastZone = GetCurrentMapContinent(), GetCurrentMapZone();
+    SetMapZoom(C);
+    local cx, cy = GetPlayerMapPosition("player");
+    SetMapZoom(lastCont, lastZone);
+    if cx and (cx > 0 or cy > 0) then
+        return C, 0, cx, cy;
+    end
+    return C, Z, x, y;
+end
+
 function Astrolabe:GetUnitPosition(unit, noMapChange)
     local x, y = GetPlayerMapPosition(unit);
     if (x <= 0 and y <= 0) then
@@ -297,7 +320,11 @@ function Astrolabe:GetUnitPosition(unit, noMapChange)
         if (C ~= lastCont or Z ~= lastZone) then
             SetMapZoom(lastCont, lastZone); -- set map zoom back to what it was before
         end
+        if unit == "player" then return OnContinentIfUnknown(self, C, Z, x, y); end
         return C, Z, x, y;
+    end
+    if unit == "player" then
+        return OnContinentIfUnknown(self, GetCurrentMapContinent(), GetCurrentMapZone(), x, y);
     end
     return GetCurrentMapContinent(), GetCurrentMapZone(), x, y;
 end
@@ -333,9 +360,9 @@ function Astrolabe:GetCurrentPlayerPosition()
         if (C ~= lastCont or Z ~= lastZone) then
             SetMapZoom(lastCont, lastZone); -- set map zoom back to what it was before
         end
-        return C, Z, x, y;
+        return OnContinentIfUnknown(self, C, Z, x, y);
     end
-    return GetCurrentMapContinent(), GetCurrentMapZone(), x, y;
+    return OnContinentIfUnknown(self, GetCurrentMapContinent(), GetCurrentMapZone(), x, y);
 end
 
 --------------------------------------------------------------------------------------------------------------

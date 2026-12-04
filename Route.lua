@@ -319,7 +319,7 @@ function Route.plan(entries)
 	end
 	-- The player as a place on the map, for the same travel costs as between stops.
 	local here
-	for _, name in ipairs({GetMapZones and GetMapZones(continent)}) do
+	for _, name in ipairs((GetMapZones and {GetMapZones(continent)} or {})) do
 		if type(name) == "string" and Waypoints.findZoneIndex(continent, name) == zone then
 			here = {continent = continent, mapZone = name, x = x, y = y}
 			break
