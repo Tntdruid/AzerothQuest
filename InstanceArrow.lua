@@ -32,6 +32,10 @@ local session = {
 	target = nil,         -- encounter index of the boss the arrow points at
 	skipped = {},         -- encounter indexes passed over with /aq dungeon next
 	questTarget = nil,    -- the nearest quest objective spot still needed (DungeonObjectives.lua)
+	path = nil,           -- {key, points, index, result}: the walking path to the target (mod-coordinates PATH)
+	incomingPath = nil,   -- PATHPT lines being collected
+	pathAskedAt = nil,
+	pathPendingKey = nil,
 }
 InstanceArrow.session = session
 
@@ -145,14 +149,133 @@ function InstanceArrow.findQuestTarget(position)
 	return best
 end
 
+-- The walking path (mod-coordinates' PATH, from the server's mmaps): the arrow pointed straight at the boss, through
+-- walls and floors. With a path the arrow points at its next corner, and the distance is counted along it. The path
+-- is asked for again when the target changes or the player is PATH_STRAY yards off it, at most every few seconds.
+local PATH_REQUEST_INTERVAL = 2
+local PATH_STRAY = 20
+local PATH_REACHED = 5
+
+local function targetKey(target)
+	return target and ("%.0f:%.0f"):format(target.x, target.y) or nil
+end
+
+local function hasPathFeature()
+	return session.serverFeatures and session.serverFeatures:find("PATH", 1, true) and true or false
+end
+
+local function flatDistance(a, b)
+	local dx, dy = a.x - b.x, a.y - b.y
+	return math.sqrt(dx * dx + dy * dy)
+end
+
+-- The player's distance to the rest of the path: to the nearest of its segments from the current corner on.
+local function distanceToPath(path, position)
+	local points, best = path.points, nil
+	-- From the corner before the current one, or where the path was asked from.
+	local previous = points[path.index - 1] or path.origin or points[path.index]
+	for index = path.index, #points do
+		local point = points[index]
+		local ax, ay, bx, by = previous.x, previous.y, point.x, point.y
+		local dx, dy = bx - ax, by - ay
+		local length = dx * dx + dy * dy
+		local t = length > 0 and math.max(0, math.min(1, ((position.x - ax) * dx + (position.y - ay) * dy) / length)) or 0
+		local px, py = ax + t * dx - position.x, ay + t * dy - position.y
+		local distance = math.sqrt(px * px + py * py)
+		best = best and math.min(best, distance) or distance
+		previous = point
+	end
+	return best or 0
+end
+
+function InstanceArrow.updatePath(target, position)
+	if not (hasPathFeature() and target and position and target.x) then
+		return
+	end
+	local key = targetKey(target)
+	local path = session.path
+	local needed = not path or path.key ~= key
+		or (#path.points > 0 and distanceToPath(path, position) > PATH_STRAY)
+	local now = GetTime and GetTime() or 0
+	if needed and (not session.pathAskedAt or now - session.pathAskedAt >= PATH_REQUEST_INTERVAL) then
+		session.pathAskedAt, session.pathPendingKey, session.incomingPath = now, key, {}
+		send(("PATH %.1f %.1f %s"):format(target.x, target.y, target.z and ("%.1f"):format(target.z) or "-"))
+	end
+end
+
+-- Where the arrow points along the path to `target`: the next corner not yet reached, and the walk left.
+function InstanceArrow.followPath(target, position)
+	local path = session.path
+	if not (path and position and path.key == targetKey(target) and #path.points > 0) then
+		return nil
+	end
+	-- Corners reached, and corners passed by a shortcut (nearer to a later corner than to this one).
+	while path.index < #path.points do
+		local here = flatDistance(position, path.points[path.index])
+		if here <= PATH_REACHED or flatDistance(position, path.points[path.index + 1])
+			<= flatDistance(path.points[path.index], path.points[path.index + 1]) then
+			path.index = path.index + 1
+		else
+			break
+		end
+	end
+	local corner = path.points[path.index]
+	local walk = flatDistance(position, corner)
+	for index = path.index + 1, #path.points do
+		walk = walk + flatDistance(path.points[index - 1], path.points[index])
+	end
+	return {name = target.name, x = corner.x, y = corner.y, z = corner.z, pathDistance = walk, finalTarget = target}
+end
+
 -- What the arrow points at: the quests first, the nearest spot of an objective a quest in the log still needs;
 -- the next boss once they are done. A boss nearer than the objective used to win, and with a boss always
 -- somewhere near the arrow hardly ever showed the quests.
-function InstanceArrow.getArrowTarget()
+-- The guide's own destination inside the instance (Marshal Windsor for A Crumpled Up Note, the Core Fragment): the
+-- guide knows it by name only, so the server is asked where that name stands on this map (mod-coordinates' FIND).
+-- Found, it comes before the quest objectives and the bosses.
+local function stripInside(text)
+	return (tostring(text or ""):gsub("%s*%(inside [^)]*%)", ""))
+end
+
+function InstanceArrow.setGuideDestination(waypoint)
+	if not (session.inInstance and session.serverFeatures and session.serverFeatures:find("FIND", 1, true)) then
+		return
+	end
+	local name = waypoint and stripInside(waypoint.text)
+	if not name or name == "" then
+		session.guideTarget, session.guideAsked = nil, nil
+		return
+	end
+	local label = stripInside(waypoint.title or waypoint.text)
+	if session.guideAsked == name then
+		if session.guideTarget then
+			session.guideTarget.name = label
+		end
+		return
+	end
+	session.guideAsked, session.guideTarget, session.guideLabel = name, nil, label
+	send("FIND " .. name)
+end
+
+local function getFinalTarget()
+	if session.guideTarget and session.position then
+		return session.guideTarget
+	end
 	if session.questTarget and session.position then
 		return session.questTarget
 	end
 	return InstanceArrow.getTarget()
+end
+
+-- The dungeon arrow takes over from the world arrow: inside a dungeon or raid, with mod-coordinates answering.
+function InstanceArrow.isActive()
+	return session.inInstance and session.serverVersion ~= nil and isEnabled() or false
+end
+InstanceArrow.getFinalTarget = getFinalTarget
+
+function InstanceArrow.getArrowTarget()
+	local target = getFinalTarget()
+	return target and InstanceArrow.followPath(target, session.position) or target
 end
 
 -- Which of the 108 arrow cells points from the player towards the target. World coordinates have +x
@@ -224,12 +347,15 @@ function InstanceArrow.updateArrow(frame)
 	frame.arrow:SetTexCoord(column * CELL_WIDTH / SHEET_SIZE, (column + 1) * CELL_WIDTH / SHEET_SIZE,
 		row * CELL_HEIGHT / SHEET_SIZE, (row + 1) * CELL_HEIGHT / SHEET_SIZE)
 	frame.title:SetText(target.name)
-	local distance = bossDistance(target, position)
+	local distance = target.pathDistance or bossDistance(target, position)
 	frame.distance:SetText(distance <= ARRIVAL_YARDS and "Here" or ("%d yards"):format(distance))
 end
 
 local function refreshArrow()
 	session.questTarget = session.inInstance and InstanceArrow.findQuestTarget(session.position) or nil
+	if session.inInstance and isEnabled() then
+		InstanceArrow.updatePath(getFinalTarget(), session.position)
+	end
 	local frame = getArrowFrame()
 	if not frame then
 		return
@@ -273,6 +399,8 @@ function InstanceArrow.onZoneChanged(event)
 	session.inInstance = inInstance and (instanceType == "party" or instanceType == "raid") or false
 	if session.inInstance ~= wasInInstance or event == "PLAYER_ENTERING_WORLD" then
 		session.bosses, session.target, session.skipped, session.position = {}, nil, {}, nil
+		session.path, session.incomingPath, session.pathAskedAt = nil, nil, nil
+		session.guideTarget, session.guideAsked, session.guideLabel = nil, nil, nil
 		-- In the new instance everything is asked for again; leaving one stops the stream below.
 		if session.inInstance then
 			session.streaming = false
@@ -330,6 +458,27 @@ function InstanceArrow.onAddonMessage(prefix, message, _, sender)
 				boss.mapX, boss.mapY, boss.exactFloor = tonumber(words[5]), tonumber(words[6]), words[7] == "1"
 			end
 		end
+	elseif kind == "FOUND" and #words >= 5 then
+		local name = message:match("^FOUND%s+%S+%s+%S+%s+%S+%s+(.+)$")
+		if name and name == session.guideAsked then
+			session.guideTarget = {name = session.guideLabel or name, x = tonumber(words[2]), y = tonumber(words[3]),
+				z = tonumber(words[4]), guide = true}
+			refreshArrow()
+		end
+	elseif kind == "NOTFOUND" then
+		-- Not on this map (the guide's destination is outside): the quest objectives and bosses, as before.
+		session.guideTarget = nil
+		refreshArrow()
+	elseif kind == "PATHPT" and #words >= 5 then
+		session.incomingPath = session.incomingPath or {}
+		session.incomingPath[#session.incomingPath + 1] = {x = tonumber(words[3]), y = tonumber(words[4]),
+			z = tonumber(words[5])}
+	elseif kind == "PATHEND" and #words >= 3 then
+		local points = words[3] == "none" and {} or (session.incomingPath or {})
+		session.path = {key = session.pathPendingKey, points = points, index = 1, result = words[3],
+			origin = session.position and {x = session.position.x, y = session.position.y} or nil}
+		session.incomingPath = nil
+		refreshArrow()
 	elseif kind == "BOSSEND" and #words >= 4 then
 		session.serverVersion = session.serverVersion or 1
 		session.bosses = session.incoming or {}
@@ -477,7 +626,7 @@ function addon:ExplainInstanceArrow()
 	if session.questTarget then
 		self:Print(("Nearest quest objective: %s (%d yards)%s."):format(session.questTarget.name,
 			bossDistance(session.questTarget, position) or 0,
-			InstanceArrow.getArrowTarget() == session.questTarget and ", the arrow points there" or ""))
+			getFinalTarget() == session.questTarget and ", the arrow points there" or ""))
 	end
 	local onMap = 0
 	for _, boss in ipairs(session.bosses) do

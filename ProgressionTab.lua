@@ -52,6 +52,32 @@ local function getStage()
 end
 ProgressionTab.getStage = getStage
 
+-- The level mod-individual-progression lets the character reach at its stage: 60 before the Dark Portal (stage 8),
+-- 70 before the Sunwell is done (stage 13), then the client's own cap. The turn-in reminder said a level 60 at stage
+-- 0 had "enough for level 61".
+local PRE_TBC, TBC_DONE = 8, 13
+-- Whether the character's stage has opened a continent: Outland (3) at the Dark Portal (stage 8), Northrend (4) once
+-- the Sunwell is done (stage 13). The tracker suggested Hellfire Peninsula to a level 60 at stage 0.
+function ProgressionTab.isContinentOpen(continent)
+	if continent == 3 then
+		return ProgressionTab.getStage() >= PRE_TBC
+	elseif continent == 4 then
+		return ProgressionTab.getStage() >= TBC_DONE
+	end
+	return true
+end
+
+function ProgressionTab.getLevelCap()
+	local clientCap = GetMaxPlayerLevel and GetMaxPlayerLevel() or 80
+	local stage = ProgressionTab.getStage()
+	if stage < PRE_TBC then
+		return math.min(60, clientCap)
+	elseif stage < TBC_DONE then
+		return math.min(70, clientCap)
+	end
+	return clientCap
+end
+
 local function nextStage(stage)
 	for index = stage + 1, LAST_STAGE do
 		if STAGES[index] then

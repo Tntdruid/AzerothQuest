@@ -503,7 +503,8 @@ local function collectOpenPickups(step, currentZone, playerContinent)
 	end
 	for _, otherStep in ipairs(state.activeGuide.steps) do
 		passed = passed or otherStep == step
-		for _, task in ipairs(stepIsRaceAvailable(otherStep) and otherStep.tasks or {}) do
+		for _, task in ipairs(stepIsRaceAvailable(otherStep) and not addon.Steps.isClosedProgressionStep(otherStep)
+			and otherStep.tasks or {}) do
 			local questId = type(task) == "table" and task.questId
 			if questId and not seen[questId] and taskIsPlayerRaceAvailable(task) then
 				seen[questId] = true
@@ -541,7 +542,8 @@ local function collectActionableWaypoints(step)
 	end
 	if currentZone and state.activeGuide then
 		for _, nearbyStep in ipairs(state.activeGuide.steps) do
-			if nearbyStep ~= step and stepIsRaceAvailable(nearbyStep) then
+			if nearbyStep ~= step and stepIsRaceAvailable(nearbyStep)
+				and not addon.Steps.isClosedProgressionStep(nearbyStep) then
 				for _, task in ipairs(nearbyStep.tasks or {}) do
 					if type(task) == "table" and taskIsPlayerRaceAvailable(task)
 						and taskHasWaypointInZone(task, currentZone) then
@@ -619,6 +621,9 @@ local function collectActionableWaypoints(step)
 						waypoint = waypoint,
 						status = status,
 						currentStep = taskEntry.currentStep,
+						-- The quest and its progress, for the route's later stops (Route.lua).
+						task = task,
+						questId = questId,
 						-- Where an active quest ends, to hand in nearby quests on the same trip.
 						finishWaypoint = status == "active" and task.turninWaypoint or nil,
 						followUps = status == "turnin" and questId and getFollowUpTasks(questId) or nil,
@@ -654,6 +659,17 @@ local function collectActionableWaypoints(step)
 	-- the log that can be done now in this zone (Badlands Reagent Run II's whelps): the step's wait comes next,
 	-- and quests in other zones last.
 	if #result == 0 and state.activeGuide then
+		-- A progression stage with its quests done and only the boss left: its raid's entrance, among the quests in the
+		-- log below. At stage 0 with Attunement to the Core done the arrow had only other quests, never Molten Core.
+		local entrance = step.zone and step.zone:find("^Progression %d+:") and step.waypoints and step.waypoints[1]
+		if entrance and entrance.x then
+			local copy = {}
+			for key, value in pairs(entrance) do
+				copy[key] = value
+			end
+			copy.title = ("%s - %s"):format(entrance.text or "Entrance", step.zone:gsub("^Progression %d+:%s*", ""))
+			table.insert(result, {waypoint = copy, status = "active", currentStep = true})
+		end
 		-- On this continent only: Fiora Longears in Dustwallow Marsh took the arrow 22,000 yards from Westfall
 		-- past The Legend of Stalvan in Duskwood.
 		local playerContinent = GetCurrentMapContinent and GetCurrentMapContinent()
@@ -700,7 +716,8 @@ local function collectActionableWaypoints(step)
 		-- The next quest of a chain handed in this session, wherever its step: after The Absent Minded Prospector at
 		-- Prospector Remtravel, its escort was never offered from Ashenvale, as its step lay behind.
 		for _, otherStep in ipairs(state.activeGuide.steps) do
-			for _, task in ipairs(stepIsRaceAvailable(otherStep) and otherStep.tasks or {}) do
+			for _, task in ipairs(stepIsRaceAvailable(otherStep) and not addon.Steps.isClosedProgressionStep(otherStep)
+			and otherStep.tasks or {}) do
 				local next = type(task) == "table" and task.questId and not seenElsewhere[task.questId] and task.pickupWaypoint
 				local continues = false
 				for _, prerequisite in ipairs(next and task.prerequisiteQuestIds or {}) do
@@ -945,6 +962,12 @@ local function pickNearestWaypoint(entries)
 	end
 end
 
+-- The arrow's destination: the first stop of the planned route (Route.lua), or, with the position unreadable, the
+-- nearest by the older rules.
+local function pickDestination(entries)
+	return addon.Route and addon.Route.pick(entries) or pickNearestWaypoint(entries)
+end
+
 -- /aq arrow: every destination the automatic arrow weighs, with its status and distance.
 -- With no waypoint to show, what the step still waits for and why: in Dun Morogh at level 10 the arrow had
 -- nothing and the Kharanos step would not finish, with no way to see which quest held it.
@@ -1009,7 +1032,7 @@ local function describeArrow(out)
 		getAstrolabe() and "yes" or "no",
 		(WorldMapFrame and WorldMapFrame:IsShown()) and "open" or "closed"))
 	local entries = collectActionableWaypoints(step)
-	local picked = #entries > 0 and pickNearestWaypoint(entries)
+	local picked = #entries > 0 and pickDestination(entries)
 	if #entries == 0 or entries[1].waitingFallback or entries[1].elsewhere then
 		explainWaitingStep(out, step)
 	end
@@ -1045,7 +1068,7 @@ function addon:SetNearestWaypoint()
 		self:Print("No quests with a waypoint right now.")
 		return
 	end
-	self:SetWaypoint(pickNearestWaypoint(waypoints))
+	self:SetWaypoint(pickDestination(waypoints))
 end
 
 -- Route help. A target in another zone is reached by air when the character knows a flight path in
@@ -1340,15 +1363,40 @@ function addon:AutoWaypoint()
 		and WorldMapFrame and WorldMapFrame:IsShown() then
 		return
 	end
-	local destinationWaypoint = #waypoints > 0 and pickNearestWaypoint(waypoints)
+	local destinationWaypoint = #waypoints > 0 and pickDestination(waypoints)
 	-- The tracker puts the quest the arrow goes to first, so both show the same next step.
 	autoDestination = destinationWaypoint or nil
+	-- Inside a dungeon or raid with mod-coordinates the dungeon arrow takes over: the world arrow only pointed at the
+	-- entrance, with no distance. The guide's destination goes to the dungeon arrow, which finds it by name there.
+	if addon.InstanceArrow and addon.InstanceArrow.isActive and addon.InstanceArrow.isActive() then
+		addon.InstanceArrow.setGuideDestination(destinationWaypoint or nil)
+		sendWorldMarker(nil)
+		if self.tomTomWaypoint and TomTom and TomTom.RemoveWaypoint then
+			pcall(TomTom.RemoveWaypoint, TomTom, self.tomTomWaypoint)
+			self.tomTomWaypoint = nil
+		end
+		lastAutoSignature = nil
+		return
+	end
 	plannedLanding = nil
 	-- Along a recorded path when the target lies at its end (Paths.lua): the way down to Faldir's Cove.
 	local alongPath = destinationWaypoint and addon.Paths and addon.Paths.steer(destinationWaypoint)
 	local waypoint = destinationWaypoint
 		and (alongPath or planCrossing(destinationWaypoint) or planTravel(destinationWaypoint)
 			or withZoneHint(destinationWaypoint))
+	-- Which stop of the planned route this is, before the arrow's text: "1/5 Gaxim Rustfizzle - Pick up: ...".
+	local stops = addon.Route and addon.Route.getLastStops()
+	if waypoint and stops and #stops > 1 and stops[1].entry.waypoint == destinationWaypoint then
+		local numbered = {}
+		for key, value in pairs(waypoint) do
+			numbered[key] = value
+		end
+		numbered.title = ("1/%d %s"):format(#stops, waypoint.title or waypoint.text or "")
+		waypoint = numbered
+	end
+	if addon.RouteMap then
+		addon.RouteMap.refresh()
+	end
 	local destination = waypoint and ("%s@%s:%s:%s:%s"):format(
 		waypoint.title or waypoint.text, waypoint.continent, waypoint.mapZone, waypoint.x, waypoint.y) or ""
 	local signature = ("%s:%d:%s|%s"):format(
@@ -1642,6 +1690,7 @@ function Waypoints.resetAutoSignature()
 end
 
 Waypoints.getPlayerZonePosition = getPlayerZonePosition
+Waypoints.getAstrolabe = function() return getAstrolabe() end
 Waypoints.findZoneIndex = findZoneIndex
 Waypoints.getWaypointDistance = getWaypointDistance
 Waypoints.chooseNearestWaypoint = chooseNearestWaypoint

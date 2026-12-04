@@ -4,6 +4,26 @@ Alle væsentlige ændringer i AzerothQuest dokumenteres her.
 
 ## Unreleased
 
+## 1.7.0 - 2026-12-04
+
+### Added
+
+- The dungeon arrow follows the walking path: with mod-coordinates' new `PATH` command the server works out the way from its mmaps, as its creatures do, and the arrow points at the next corner of it instead of straight at the boss through walls and floors. The distance is counted along the path, and the path is asked for again when the target changes or you are 20 yards off it. A server with an older mod-coordinates keeps the straight arrow.
+- Inside a dungeon or raid with mod-coordinates the dungeon arrow takes over from the world arrow, which only pointed at the entrance with no distance, and goes to the guide's own destination there first, such as Marshal Windsor for A Crumpled Up Note: the server finds it by name on the instance's map (`FIND`). Then the quest objectives and the bosses, as before.
+- A planned route: the arrow no longer goes to whatever is nearest, one target at a time. The quests it weighs are laid out as stops (pick up, objective, hand in) in the order with the shortest walk, each quest's stops in their own order: everything at a hub is picked up before leaving, objectives that lie together are done in one round, and the hand-ins come together. The arrow goes to the first stop, and the tracker lists and numbers the quests in the route's order. The route is planned again when a quest changes, or when the player walks 300 yards away from its first stop, so the arrow no longer flips between targets at about the same distance (`Route.lua`).
+- The route weighs travel between its stops as time: walking, flying between known flight paths (by the flight's measured or estimated time), or a boat or zeppelin to another continent. A hand-in two zones away is no longer weighed like a short walk, nor one across the sea like nothing at all.
+- The route on the maps: the next six stops as numbered markers on the world map (yellow to pick up, blue for objectives, green to hand in), with a dotted line between stops in the same zone, and the next three on the minimap; `/aq route` turns them off and on. The arrow's text says which stop it is, as "1/5" (`RouteMap.lua`).
+
+### Fixed
+
+- "Most to do now" leaves out continents the progression stage has not opened: Outland before the Dark Portal (stage 8), Northrend before the Sunwell is done (stage 13). It suggested Hellfire Peninsula to a level 60 at stage 0.
+- A progression stage with its quests done and only the boss left gives the arrow its raid's entrance, among the quests in the log: with Attunement to the Core done the arrow never went to Molten Core.
+- No hearthstone advice inside an instance: the position reads as another continent there, and in Blackrock Depths the tracker said to hearth to Aerie Peak, 7670 yards from the Core Fragment inside.
+- The turn-in XP reminder knows mod-individual-progression's level cap (60 before the Dark Portal, 70 before the Sunwell is done): a level 60 at stage 0 was told its quests were "enough for level 61".
+- The guide window's progress bar shows its bars instead of "|r|||||r".
+- The progression guide opens only the step of your next mod-individual-progression stage, also with its quests done and only the boss left: a level 60 at stage 0 was sent to stage 7, the Scourge Invasion, whose event quests need nothing before them. A closed stage's quests are not offered from the open one either: in Ironforge at stage 0 the arrow went to the Argent Recruiter for Light's Hope Chapel, a stage 7 quest.
+- A step is no longer held by a walk above the level lead already in the log, nor by a hand-in on the other continent: a level 23 in Ashenvale with Reclaiming the Charred Vale (for Falfindel at Thalanaar) and Retrieval for Mauren (for Collin Mauren in Stormwind) stayed on the Stonetalon step, and never went on to the quest pack's Astranaar quests or to Eastern Kingdoms. The arrow still takes both, the one in Stormwind on the way. With Eastern Kingdoms' step saved, the next look in Ashenvale no longer goes back to the Stonetalon step for them.
+
 ## 1.6.1 - 2026-12-04
 
 ### Fixed

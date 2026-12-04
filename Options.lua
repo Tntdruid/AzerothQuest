@@ -499,6 +499,15 @@ function addon:SlashCommand(message)
 			self.Paths.list()
 			self:Print("/aq path start <name> records the way you walk, /aq path stop saves it, /aq path delete <name>.")
 		end
+	elseif command == "route" then
+		-- The planned route's markers on the world map and the minimap (RouteMap.lua), on or off.
+		local enabled = state.db.routeMap == false
+		if self.SetRouteMapEnabled then
+			self:SetRouteMapEnabled(enabled)
+		else
+			state.db.routeMap = enabled
+		end
+		self:Print("Route markers on the maps " .. (enabled and "enabled." or "disabled."))
 	elseif command == "learn" then
 		state.db.learnedWaypoints = state.db.learnedWaypoints == false
 		addon:RefreshGuide()

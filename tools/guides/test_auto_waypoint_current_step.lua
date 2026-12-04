@@ -421,8 +421,11 @@ GetPlayerMapPosition = function() return 0.5, 0.5 end
 addon:AutoWaypoint()
 GetPlayerMapPosition = function() return 0.5, 0.58 end
 addon:AutoWaypoint()
-assert(selectedWaypoints[1] == closestObjective and selectedWaypoints[2] == chainedTurnin,
-	"auto-waypoint should switch to the nearest quest as the player moves without quest-list changes")
+-- The planned route (Route.lua) keeps its first stop while the quests stay the same: the arrow no longer flips
+-- between targets as the player moves a little.
+assert(selectedWaypoints[1] and selectedWaypoints[1].x == closestObjective.x and selectedWaypoints[1].y == closestObjective.y
+	and #selectedWaypoints == 1,
+	"auto-waypoint keeps the route's first stop as the player moves without quest-list changes")
 
 local originalTomTomForManualWaypoint = TomTom
 local originalPrintForManualWaypoint = addon.Print
@@ -456,7 +459,8 @@ GetPlayerMapPosition = function() return 0.5, 0.5 end
 setUpvalue(autoWaypoint, "lastAutoSignature", nil)
 addon:AutoWaypoint()
 assert(#selectedWaypoints == selectedCountBeforeQuestCompletion + 1
-	and selectedWaypoints[#selectedWaypoints] == closestObjective,
+	and selectedWaypoints[#selectedWaypoints].x == closestObjective.x
+	and selectedWaypoints[#selectedWaypoints].y == closestObjective.y,
 	"automatic routing should replace a manually selected quest waypoint after that quest is completed")
 setUpvalue(autoWaypoint, "isQuestSatisfied", originalIsQuestSatisfied)
 

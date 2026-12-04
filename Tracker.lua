@@ -767,6 +767,28 @@ end
 
 -- The quest the arrow goes to comes first: in Darkshire with Rot Blossoms ready for Tavernkeep Smitts the tracker
 -- put them on top, while the arrow went west to Jitters and The Night Watch, to hand in both back in Darkshire.
+-- The quests on the planned route (Route.lua) in the route's order, numbered (entry.routeRank); the others after
+-- them in the order they had.
+local function sortByRoute(entries)
+	local routeOrder = addon.Route and addon.Route.lastQuestOrder() or {}
+	if not next(routeOrder) then
+		return
+	end
+	for position, entry in ipairs(entries) do
+		entry.sortPosition = position
+		entry.routeRank = entry.task.questId and routeOrder[entry.task.questId] or nil
+	end
+	table.sort(entries, function(left, right)
+		if (left.routeRank ~= nil) ~= (right.routeRank ~= nil) then
+			return left.routeRank ~= nil
+		end
+		if left.routeRank and left.routeRank ~= right.routeRank then
+			return left.routeRank < right.routeRank
+		end
+		return left.sortPosition < right.sortPosition
+	end)
+end
+
 local function putArrowTargetFirst(entries)
 	local destination = addon.Waypoints.getAutoDestination()
 	if not destination then
@@ -1086,6 +1108,7 @@ updateTracker = function()
 	end
 	-- Keep final tasks at the bottom while sorting logged quests by waypoint distance.
 	table.sort(entries, trackerEntryComesBefore)
+	sortByRoute(entries)
 	putArrowTargetFirst(entries)
 	-- In combat a row holding a secure button (kill or item button) cannot be moved, shown or hidden.
 	-- Re-sorting by distance as you reached the mobs put another quest's text on a frozen row and hid
@@ -1184,7 +1207,9 @@ updateTracker = function()
 		if (elsewhere and status ~= "turnin") or (entry.tooHigh and not entry.arrowTarget) then
 			titleColor = "9aa3ab"
 		end
-		local headline = TRACKER_ICONS[status] .. "|cff" .. titleColor .. title .. "|r"
+		-- The quest's place on the planned route (Route.lua): "1." is where the arrow goes now.
+		local routeNumber = entry.routeRank and ("|cffffd100%d.|r "):format(entry.routeRank) or ""
+		local headline = TRACKER_ICONS[status] .. routeNumber .. "|cff" .. titleColor .. title .. "|r"
 		-- A running quest timer (MacKreel's Moonshine): the row counts it down every second.
 		local timerQuestId = task.timeLimit and (status == "active" or status == "turnin") and task.questId
 			and addon.QuestState.getQuestTimeLeft(task.questId) and task.questId or nil

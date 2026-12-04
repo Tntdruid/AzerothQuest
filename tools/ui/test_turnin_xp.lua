@@ -53,6 +53,15 @@ xp = maxXP - 5000
 text = reminder("turninXP")
 assert(text and text:find("enough for level 43", 1, true), tostring(text))
 assert(text:find(("%d,%03d XP"):format(math.floor(total / 1000), total % 1000), 1, true), "thousands with a comma: " .. text)
+-- At mod-individual-progression's level cap (60 before the Dark Portal) nothing is "enough for level 61".
+level = 60
+GetMaxPlayerLevel = function() return 80 end
+addon.ProgressionTab.getStage = function() return 0 end
+assert(addon.ProgressionTab.getLevelCap() == 60, "60 before stage 8")
+assert(not reminder("turninXP"), "a level 60 at stage 0 gets no level-up promise")
+addon.ProgressionTab.getStage = function() return 8 end
+assert(addon.ProgressionTab.getLevelCap() == 70, "past the Dark Portal the cap is 70")
+level = 42
 log = {{"Quest A", 212, true}}
 setLog()
 xp = 0
@@ -110,6 +119,18 @@ addon.guides = {
 }
 text = reminder("bestZone", waiting)
 assert(text == "Most to do now: Un'Goro Crater (3 quests, Kalimdor 1-60 guide)", tostring(text))
+-- Not a continent the progression stage has not opened: Hellfire Peninsula was suggested to a level 60 at stage 0.
+local function outland(questId)
+	local task = pickup(questId, "Hellfire Peninsula")
+	task.pickupWaypoint.continent = 3
+	return task
+end
+addon.guides = {eastern_kingdoms = usedUp, outland = {title = "Outland 58-70", steps = {{tasks = {outland(900013),
+	outland(900014), outland(900015)}}}}}
+addon.ProgressionTab.getStage = function() return 0 end
+assert(not reminder("bestZone", waiting), "Outland is closed at stage 0")
+addon.ProgressionTab.getStage = function() return 8 end
+assert(reminder("bestZone", waiting), "open after the Dark Portal")
 addon.guides = savedGuides
 addon.state.activeGuide = savedGuide
 print("PASS: turn-in XP, group quests and the zone with the most to do now")

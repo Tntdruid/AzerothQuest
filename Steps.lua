@@ -108,6 +108,15 @@ local function findRaceAvailableStepIndex(startIndex, direction)
 end
 
 local function stepIsAvailable(step)
+	-- The progression guide's steps are mod-individual-progression's stages: only the next one is open, also with its
+	-- quests done and only the boss left. A level 60 at stage 0 was sent to stage 7 (Naxxramas and the Scourge
+	-- Invasion), whose event quests need nothing before them, among mobs of a later stage.
+	local progressionStage = step and step.zone and tonumber(step.zone:match("^Progression (%d+):"))
+	if progressionStage and addon.ProgressionTab and addon.ProgressionTab.getStage then
+		local stage = addon.ProgressionTab.getStage()
+		local nextStage = addon.ProgressionTab.nextStage and addon.ProgressionTab.nextStage(stage) or stage + 1
+		return progressionStage == nextStage and stepIsRaceAvailable(step)
+	end
 	if not step or step.factionNotice or step.autoAdvance then
 		return false
 	end
@@ -122,6 +131,12 @@ local function stepIsAvailable(step)
 		and (selectedRace or not step.maxLevel or level <= step.maxLevel)
 		and areStepPrerequisitesMet(step)
 		and (not hasQuestGate or not isCompleted(step))
+end
+
+-- A step of the progression guide for another stage than the next one: its quests are not offered from other steps
+-- either. In Ironforge at stage 0 the arrow went to the Argent Recruiter for Light's Hope Chapel, a stage 7 quest.
+local function isClosedProgressionStep(step)
+	return step and step.zone and step.zone:find("^Progression %d+:") and not stepIsAvailable(step) or false
 end
 
 local function getStepText(step)
@@ -460,7 +475,9 @@ local function addHearthstoneReminder(reminders)
 	end
 	local continent, zone, x, y = addon.Waypoints.getPlayerZonePosition()
 	local innZone = inn and addon.Waypoints.findZoneIndex(inn.continent, inn.mapZone)
-	if not innZone or not continent then
+	-- Inside an instance the position reads as continent -1: that is no other continent. In Blackrock Depths the
+	-- tracker said to hearth to Aerie Peak, 7670 yards from the Core Fragment inside.
+	if not innZone or not continent or continent < 1 then
 		return
 	end
 	local fromInn = addon.Waypoints.getWaypointDistance(inn.continent, innZone, inn.x, inn.y, target)
@@ -493,7 +510,8 @@ end
 local function addTurnInXPReminder(reminders)
 	local total, count = addon.QuestState.getReadyTurnInXP()
 	local maxXP = UnitXPMax and UnitXPMax("player") or 0
-	local maxLevel = GetMaxPlayerLevel and GetMaxPlayerLevel() or 80
+	local maxLevel = addon.ProgressionTab and addon.ProgressionTab.getLevelCap and addon.ProgressionTab.getLevelCap()
+		or GetMaxPlayerLevel and GetMaxPlayerLevel() or 80
 	local level = UnitLevel and UnitLevel("player") or 1
 	if count == 0 or maxXP <= 0 or level >= maxLevel then
 		return
@@ -538,7 +556,13 @@ local function getActionableZone(task, questLog, level, logFull)
 		or not areTaskPrerequisitesMet(task) then
 		return nil
 	end
-	return task.pickupWaypoint and task.pickupWaypoint.mapZone
+	-- Not on a continent the progression stage has not opened yet (Outland before the Dark Portal).
+	local pickup = task.pickupWaypoint
+	if pickup and addon.ProgressionTab and addon.ProgressionTab.isContinentOpen
+		and not addon.ProgressionTab.isContinentOpen(pickup.continent) then
+		return nil
+	end
+	return pickup and pickup.mapZone
 end
 
 local function countActionableByZone(steps)
@@ -713,22 +737,39 @@ end
 
 -- True when the step has a required quest the player can pick up, progress, or turn in now.
 -- Steps whose remaining quests all wait on a later step's chain are not actionable.
+-- A quest in the log that is not a reason to be in its step now: red (Wand over Fist, level 38, at 32) unless ready to
+-- hand in; a walk above the level lead (Reclaiming the Charred Vale, level 27, to Falfindel at Thalanaar, at 23); or a
+-- hand-in on the other continent (Retrieval for Mauren, for Collin Mauren in Stormwind, from Ashenvale). Those held the
+-- Stonetalon step for a level 23 in Ashenvale, and the guide never went on. The arrow still takes them, on the way.
+local function isLoggedOnlyForLater(task, logged, level)
+	if task.breadcrumb then
+		return true
+	end
+	if task.minLevel and level < task.minLevel and not logged.complete then
+		return true
+	end
+	if task.leadMinLevel and level < task.leadMinLevel then
+		return true
+	end
+	local continent = GetCurrentMapContinent and GetCurrentMapContinent()
+	return logged.complete and task.turninWaypoint and continent and continent >= 1
+		and task.turninWaypoint.continent ~= continent or false
+end
+
 local function stepHasActionableQuest(step)
 	local questLog = scanQuestLog()
 	local level = UnitLevel("player") or 1
 	for _, task in ipairs(step.tasks or {}) do
 		-- A delivery above the lead (see raiseTaskLevels) is done in passing, not a reason to pick the step.
-		local passingOnly = task.leadMinLevel and level < task.leadMinLevel and not questLog[task.questId]
+		local passingOnly = type(task) == "table" and task.leadMinLevel and level < task.leadMinLevel
 		-- The quest pack's quests are optional (they never hold a step) but are something to do now: without them
 		-- counting, a level 23 in Ashenvale was sent on to Eastern Kingdoms past the pack's Astranaar quests.
 		-- taskIsPlayerRaceAvailable leaves them out on a server without the pack.
 		if type(task) == "table" and (isTaskRequired(task) or task.packItem) and taskIsPlayerRaceAvailable(task)
 			and not isTaskCompleted(task) and not passingOnly then
-			if questLog[task.questId] then
-				-- A red quest in the log (Wand over Fist, level 38, at 32) is not something to do now
-				-- unless it is ready to hand in.
-				local tooHigh = task.minLevel and level < task.minLevel and not questLog[task.questId].complete
-				if not task.breadcrumb and not tooHigh then
+			local logged = questLog[task.questId]
+			if logged then
+				if not isLoggedOnlyForLater(task, logged, level) then
 					return true
 				end
 			elseif (not task.minLevel or level >= task.minLevel) and areTaskPrerequisitesMet(task) then
@@ -747,7 +788,7 @@ local function stepHasQuestInLog(step)
 	for _, task in ipairs(step.tasks or {}) do
 		local logged = type(task) == "table" and questLog[task.questId]
 		if logged and isTaskRequired(task) and taskIsPlayerRaceAvailable(task) and not isTaskCompleted(task)
-			and not task.breadcrumb and not (task.minLevel and level < task.minLevel and not logged.complete) then
+			and not isLoggedOnlyForLater(task, logged, level) then
 			return true
 		end
 	end
@@ -1083,6 +1124,7 @@ Steps.areStepPrerequisitesMet = areStepPrerequisitesMet
 Steps.stepIsRaceAvailable = stepIsRaceAvailable
 Steps.findRaceAvailableStepIndex = findRaceAvailableStepIndex
 Steps.stepIsAvailable = stepIsAvailable
+Steps.isClosedProgressionStep = isClosedProgressionStep
 Steps.getStepText = getStepText
 Steps.isFlightPathKnown = isFlightPathKnown
 Steps.getStepTasks = getStepTasks

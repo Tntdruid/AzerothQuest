@@ -27,8 +27,9 @@ local function getProgressText()
 	local total = #state.activeGuide.steps
 	local ratio = total > 0 and state.currentStep / total or 0
 	local filled = math.floor(ratio * 10 + 0.5)
-	local bar = "|cff67d391" .. string.rep("|", filled) .. "|r"
-		.. "|cff56616d" .. string.rep("|", 10 - filled) .. "|r"
+	-- A bar character is "||": a single "|" starts an escape sequence, and the bar showed as "|r|||||r".
+	local bar = "|cff67d391" .. string.rep("||", filled) .. "|r"
+		.. "|cff56616d" .. string.rep("||", 10 - filled) .. "|r"
 	return ("PROGRESS  %d%%  %s"):format(math.floor(ratio * 100), bar)
 end
 
