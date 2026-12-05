@@ -150,8 +150,13 @@ local function stopsOf(entry)
 	return stops
 end
 
-local function isFirstNeeded(entry)
-	return entry.waypointPriority or (entry.status == "turnin" and entry.turninPriority)
+-- A quest the guide wants done first (waypointPriority, a hand-in that must come first), in the zone the player is in:
+-- the priority keeps a chain going where it is played. Elsewhere it waits its turn by distance: from Lakeshire the
+-- route flew to Ironforge for The Absent Minded Prospector's hand-in in Menethil (a Darkshore priority) before
+-- Rethban Ore for Brother Paxton in Elwynn Forest, on the way.
+local function isFirstNeeded(entry, currentZone)
+	return (entry.waypointPriority or (entry.status == "turnin" and entry.turninPriority))
+		and (not currentZone or not entry.waypoint or entry.waypoint.mapZone == currentZone) or false
 end
 
 local function groupKey(entry, index)
@@ -173,10 +178,11 @@ end
 -- shortens the walk and keeps each quest's stops in order.
 local function buildNodes(entries)
 	local nodes = {}
+	local currentZone = addon.Steps and addon.Steps.getCurrentZoneName and addon.Steps.getCurrentZoneName()
 	for index, entry in ipairs(entries) do
 		for sequence, stop in ipairs(stopsOf(entry)) do
 			nodes[#nodes + 1] = {waypoint = stop.waypoint, kind = stop.kind, group = groupKey(entry, index),
-				sequence = sequence, entry = entry, first = isFirstNeeded(entry) and sequence == 1}
+				sequence = sequence, entry = entry, first = isFirstNeeded(entry, currentZone) and sequence == 1}
 		end
 	end
 	return nodes

@@ -4,6 +4,13 @@ Alle væsentlige ændringer i AzerothQuest dokumenteres her.
 
 ## Unreleased
 
+## 1.8.1 - 2026-12-05
+
+### Fixed
+
+- When everything the current step has left lies across the sea, quests ready to hand in on your own continent come first. At 25 in Lakeshire with the Ashenvale step current, the arrow pointed 30,400 yards to Ashenvale while Rethban Ore was ready for Brother Paxton in Elwynn Forest and The Absent Minded Prospector for Menethil Harbor, where the boat to Kalimdor leaves.
+- A quest the guide wants handed in first keeps that priority only in the zone you are in. From Lakeshire the route flew to Ironforge for The Absent Minded Prospector's hand-in in Menethil, a Darkshore priority, before Rethban Ore for Brother Paxton in Elwynn Forest, on the way.
+
 ## 1.8.0 - 2026-12-05
 
 ### Added

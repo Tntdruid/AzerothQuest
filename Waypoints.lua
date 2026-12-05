@@ -524,6 +524,52 @@ local function collectOpenPickups(step, currentZone, playerContinent)
 	return #later > 0 and later or result
 end
 
+-- Quests in the log from any step of the guide, and the dungeon guides' hand-ins, that can be done or handed in on
+-- the player's continent now. seenElsewhere collects their quest IDs.
+local function collectLoggedQuestsElsewhere(playerContinent, seenElsewhere)
+	local result = {}
+	-- The dungeon guides' quests too, once ready to hand in: in Ironforge with the Hinterlands step waiting,
+	-- Bring the Light (Razorfen Downs) was ready for Archbishop Benedictus in Stormwind and the arrow had nothing.
+	local searched = {}
+	for _, otherStep in ipairs(state.activeGuide.steps) do
+		searched[#searched + 1] = {step = otherStep}
+	end
+	for guideId, guide in pairs(addon.guides or {}) do
+		if guide ~= state.activeGuide and guideId:find("^dungeon_") then
+			for _, otherStep in ipairs(guide.steps or {}) do
+				searched[#searched + 1] = {step = otherStep, turninOnly = true}
+			end
+		end
+	end
+	for _, entry in ipairs(searched) do
+		local otherStep = entry.step
+		for _, task in ipairs(stepIsRaceAvailable(otherStep) and otherStep.tasks or {}) do
+			local questId = type(task) == "table" and task.questId
+			if questId and not seenElsewhere[questId] and taskIsPlayerRaceAvailable(task)
+				and addon.QuestState.findQuestLogEntry(questId) then
+				seenElsewhere[questId] = true
+				local status, objectives = getQuestTaskState(task)
+				local waypoint = (status == "turnin" or status == "active")
+					and not addon.QuestState.getWaitLevel(task, status)
+					and not waitsToLeaveStep(task, status, otherStep)
+					and withPurpose(getTaskWaypoint(task, status, objectives), status, task)
+				-- A dungeon quest in progress only where its objective is out in the world: Agmond's Fate's
+				-- urns, Solution to Doom's tablet and Krom Stoutarm's chest lie outside Uldaman, and with the
+				-- Searing Gorge step waiting at 44 the arrow had nothing. Not to an entrance for work inside.
+				if waypoint and entry.turninOnly and status == "active" and isInsideInstance(waypoint) then
+					waypoint = nil
+				end
+				if waypoint and (not playerContinent or playerContinent < 1
+					or waypoint.continent == playerContinent) then
+					table.insert(result, {waypoint = waypoint, status = status, elsewhere = true,
+						turninPriority = task.turninPriority})
+				end
+			end
+		end
+	end
+	return result
+end
+
 local MIN_CROSSING_PICKUPS = 3
 
 local function collectActionableWaypoints(step)
@@ -652,6 +698,27 @@ local function collectActionableWaypoints(step)
 			result = kept
 		end
 	end
+	-- All the step has left lies across the sea, while quests in the log are ready to hand in on this continent: they
+	-- come first. At 25 in Lakeshire with the Ashenvale step current, the arrow pointed 30,400 yards to Ashenvale past
+	-- Rethban Ore for Brother Paxton in Elwynn and The Absent Minded Prospector for Menethil, the boat's own harbour.
+	local hereContinent = GetCurrentMapContinent and GetCurrentMapContinent()
+	if #result > 0 and hereContinent and hereContinent >= 1 and state.activeGuide then
+		local allAcross = true
+		for _, entry in ipairs(result) do
+			allAcross = allAcross and entry.waypoint.continent ~= nil and entry.waypoint.continent ~= hereContinent
+		end
+		if allAcross then
+			local handIns = {}
+			for _, entry in ipairs(collectLoggedQuestsElsewhere(hereContinent, {})) do
+				if entry.status == "turnin" then
+					handIns[#handIns + 1] = entry
+				end
+			end
+			if #handIns > 0 then
+				return handIns
+			end
+		end
+	end
 	-- Nothing to do in this step or this zone, while quests in the log can be done elsewhere: at level 21 in
 	-- Menethil the Wetlands step waited for The Third Fleet, and Shadow Magic and Solomon's Law in Redridge and
 	-- Stonegear's Search in Dun Morogh were left without an arrow. The nearest of them is better than none.
@@ -674,44 +741,8 @@ local function collectActionableWaypoints(step)
 		-- past The Legend of Stalvan in Duskwood.
 		local playerContinent = GetCurrentMapContinent and GetCurrentMapContinent()
 		local seenElsewhere = {}
-		-- The dungeon guides' quests too, once ready to hand in: in Ironforge with the Hinterlands step waiting,
-		-- Bring the Light (Razorfen Downs) was ready for Archbishop Benedictus in Stormwind and the arrow had nothing.
-		local searched = {}
-		for _, otherStep in ipairs(state.activeGuide.steps) do
-			searched[#searched + 1] = {step = otherStep}
-		end
-		for guideId, guide in pairs(addon.guides or {}) do
-			if guide ~= state.activeGuide and guideId:find("^dungeon_") then
-				for _, otherStep in ipairs(guide.steps or {}) do
-					searched[#searched + 1] = {step = otherStep, turninOnly = true}
-				end
-			end
-		end
-		for _, entry in ipairs(searched) do
-			local otherStep = entry.step
-			for _, task in ipairs(stepIsRaceAvailable(otherStep) and otherStep.tasks or {}) do
-				local questId = type(task) == "table" and task.questId
-				if questId and not seenElsewhere[questId] and taskIsPlayerRaceAvailable(task)
-					and addon.QuestState.findQuestLogEntry(questId) then
-					seenElsewhere[questId] = true
-					local status, objectives = getQuestTaskState(task)
-					local waypoint = (status == "turnin" or status == "active")
-						and not addon.QuestState.getWaitLevel(task, status)
-						and not waitsToLeaveStep(task, status, otherStep)
-						and withPurpose(getTaskWaypoint(task, status, objectives), status, task)
-					-- A dungeon quest in progress only where its objective is out in the world: Agmond's Fate's
-					-- urns, Solution to Doom's tablet and Krom Stoutarm's chest lie outside Uldaman, and with the
-					-- Searing Gorge step waiting at 44 the arrow had nothing. Not to an entrance for work inside.
-					if waypoint and entry.turninOnly and status == "active" and isInsideInstance(waypoint) then
-						waypoint = nil
-					end
-					if waypoint and (not playerContinent or playerContinent < 1
-						or waypoint.continent == playerContinent) then
-						table.insert(result, {waypoint = waypoint, status = status, elsewhere = true,
-							turninPriority = task.turninPriority})
-					end
-				end
-			end
+		for _, entry in ipairs(collectLoggedQuestsElsewhere(playerContinent, seenElsewhere)) do
+			table.insert(result, entry)
 		end
 		-- The next quest of a chain handed in this session, wherever its step: after The Absent Minded Prospector at
 		-- Prospector Remtravel, its escort was never offered from Ashenvale, as its step lay behind.
