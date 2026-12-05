@@ -51,6 +51,17 @@ local function send(message)
 	return true
 end
 
+-- For RouteMap.lua, which asks the server for the roads of the route (PATHMAP).
+function InstanceArrow.sendToServer(message)
+	return send(message)
+end
+
+-- Whether the server's mod-coordinates has a feature, from its HELLO ("POS,WHERE,BOSSES,PATH,FIND,PATHMAP").
+function InstanceArrow.hasServerFeature(name)
+	return session.serverFeatures and ("," .. session.serverFeatures .. ","):find("," .. name .. ",", 1, true) and true
+		or false
+end
+
 local function splitWords(text)
 	local words = {}
 	for word in text:gmatch("%S+") do
@@ -479,6 +490,8 @@ function InstanceArrow.onAddonMessage(prefix, message, _, sender)
 			origin = session.position and {x = session.position.x, y = session.position.y} or nil}
 		session.incomingPath = nil
 		refreshArrow()
+	elseif (kind == "MAPPT" or kind == "MAPEND") and addon.RouteMap then
+		addon.RouteMap.onPathMessage(message)
 	elseif kind == "BOSSEND" and #words >= 4 then
 		session.serverVersion = session.serverVersion or 1
 		session.bosses = session.incoming or {}

@@ -4,6 +4,12 @@ Alle væsentlige ændringer i AzerothQuest dokumenteres her.
 
 ## Unreleased
 
+## 1.8.0 - 2026-12-05
+
+### Added
+
+- The route on the world map follows the roads: with mod-coordinates' new `PATHMAP` command the server works out the walking path of each leg between the stops, and from the player to the first stop, and the dotted line goes along it instead of straight over the mountains around Redridge. The server has paths only where it has loaded the world (around players); past that the line goes straight to the stop. A server with an older mod-coordinates keeps the straight lines.
+
 ## 1.7.1 - 2026-12-04
 
 ### Fixed
