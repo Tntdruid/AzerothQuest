@@ -2,7 +2,11 @@
 
 Alle væsentlige ændringer i AzerothQuest dokumenteres her.
 
-## Unreleased
+## 1.9.0 - 2026-12-18
+
+### Changed
+
+- The dungeon arrow only shows where your client has no position of its own. In instances with a map (the Wrath ones, and classic and TBC ones with the WDM patch) it stays hidden and the normal arrow guides, and the server no longer streams your position there: mod-coordinates only sends the bosses for the map pins. Walk into a part without a map and the dungeon arrow takes over again. `/aq dungeon status` says which applies.
 
 ## 1.8.1 - 2026-12-05
 

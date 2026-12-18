@@ -7,6 +7,8 @@ local state = addon.state
 -- mod-coordinates sends the player's world position and the bosses of the instance (addon prefix
 -- AQCOORD, whispered to oneself like AQDRAW), and this arrow points at the next boss still alive.
 -- Where the client has a dungeon map and the server knows it, the bosses are also pinned on that map.
+-- Where the client knows the player's position itself (Wrath instances, classic and TBC ones with the WDM patch),
+-- the arrow stays hidden and the world arrow guides: mod-coordinates only serves what the client lacks.
 -- Without the module the whispers just come back unanswered and nothing shows.
 local InstanceArrow = {}
 addon.InstanceArrow = InstanceArrow
@@ -41,6 +43,34 @@ InstanceArrow.session = session
 
 local function isEnabled()
 	return not (state.db and state.db.instanceArrow == false)
+end
+
+-- Whether the client itself knows the player's position on a map here: the instance has a dungeon map. Checked at
+-- most every two seconds, and never while the world map is open, as reading the position moves the map.
+local CLIENT_CHECK_SECONDS = 2
+
+function InstanceArrow.checkClientPosition(force)
+	if not (session.inInstance and SetMapToCurrentZone and GetPlayerMapPosition) then
+		session.clientHasPosition = false
+		return false
+	end
+	if WorldMapFrame and WorldMapFrame:IsShown() then
+		return session.clientHasPosition or false
+	end
+	local now = GetTime and GetTime() or 0
+	if not force and session.clientCheckedAt and now - session.clientCheckedAt < CLIENT_CHECK_SECONDS then
+		return session.clientHasPosition or false
+	end
+	session.clientCheckedAt = now
+	SetMapToCurrentZone()
+	local x, y = GetPlayerMapPosition("player")
+	session.clientHasPosition = (x and y and (x > 0 or y > 0)) and true or false
+	return session.clientHasPosition
+end
+
+-- The dungeon arrow is only for where the client has no position of its own (0,0).
+local function needsArrow()
+	return session.inInstance and isEnabled() and not session.clientHasPosition
 end
 
 local function send(message)
@@ -278,9 +308,10 @@ local function getFinalTarget()
 	return InstanceArrow.getTarget()
 end
 
--- The dungeon arrow takes over from the world arrow: inside a dungeon or raid, with mod-coordinates answering.
+-- The dungeon arrow takes over from the world arrow: inside a dungeon or raid without a map position of the
+-- client's own, with mod-coordinates answering.
 function InstanceArrow.isActive()
-	return session.inInstance and session.serverVersion ~= nil and isEnabled() or false
+	return needsArrow() and session.serverVersion ~= nil or false
 end
 InstanceArrow.getFinalTarget = getFinalTarget
 
@@ -347,7 +378,7 @@ end
 function InstanceArrow.updateArrow(frame)
 	local position = session.position
 	local target = InstanceArrow.getArrowTarget()
-	if not (position and target and session.inInstance and isEnabled()) then
+	if not (position and target and needsArrow()) then
 		frame:Hide()
 		return
 	end
@@ -359,36 +390,33 @@ function InstanceArrow.updateArrow(frame)
 		row * CELL_HEIGHT / SHEET_SIZE, (row + 1) * CELL_HEIGHT / SHEET_SIZE)
 	frame.title:SetText(target.name)
 	local distance = target.pathDistance or bossDistance(target, position)
-	frame.distance:SetText(distance <= ARRIVAL_YARDS and "Here" or ("%d yards"):format(distance))
+	frame.distance:SetText(distance <= ARRIVAL_YARDS and "Here" or ("%.0f yards"):format(distance))
 end
 
 local function refreshArrow()
-	session.questTarget = session.inInstance and InstanceArrow.findQuestTarget(session.position) or nil
-	if session.inInstance and isEnabled() then
+	session.questTarget = needsArrow() and InstanceArrow.findQuestTarget(session.position) or nil
+	if needsArrow() then
 		InstanceArrow.updatePath(getFinalTarget(), session.position)
 	end
 	local frame = getArrowFrame()
 	if not frame then
 		return
 	end
-	if session.inInstance and isEnabled() and session.position and InstanceArrow.getArrowTarget() then
+	if needsArrow() and session.position and InstanceArrow.getArrowTarget() then
 		frame:Show()
 	else
 		frame:Hide()
 	end
 end
 
+-- The position stream feeds only the dungeon arrow.
 local function startStreaming()
 	if session.streaming then
 		return
 	end
 	session.streaming = true
-	if not session.serverVersion then
-		send("HELLO")
-	end
 	send("POS " .. POSITION_INTERVAL)
 	send("WHERE")
-	send("BOSSES")
 end
 
 local function stopStreaming()
@@ -412,13 +440,29 @@ function InstanceArrow.onZoneChanged(event)
 		session.bosses, session.target, session.skipped, session.position = {}, nil, {}, nil
 		session.path, session.incomingPath, session.pathAskedAt = nil, nil, nil
 		session.guideTarget, session.guideAsked, session.guideLabel = nil, nil, nil
+		session.clientHasPosition, session.clientCheckedAt = nil, nil
 		-- In the new instance everything is asked for again; leaving one stops the stream below.
 		if session.inInstance then
-			session.streaming = false
+			session.streaming, session.asked = false, nil
 		end
 	end
 	if session.inInstance and isEnabled() then
-		startStreaming()
+		InstanceArrow.checkClientPosition(true)
+		if not session.asked then
+			-- The bosses are asked for also where the client has a map: they are pinned on it.
+			session.asked = true
+			if not session.serverVersion then
+				send("HELLO")
+			end
+			if needsArrow() then
+				startStreaming()
+			end
+			send("BOSSES")
+		elseif needsArrow() then
+			startStreaming()
+		else
+			stopStreaming()
+		end
 	else
 		stopStreaming()
 		-- Asked once at login, outside instances too, so /aq report and /aq dungeon status can say whether the
@@ -433,8 +477,24 @@ end
 
 -- After a fight a boss may be dead: ask again which are done.
 function InstanceArrow.onCombatEnded()
-	if session.inInstance and session.streaming then
+	if session.inInstance and session.asked then
 		send("BOSSES")
+	end
+end
+
+-- Moving between parts of an instance with and without a map position: the dungeon arrow and the world arrow
+-- hand over to each other.
+function InstanceArrow.onUpdate()
+	if not (session.inInstance and isEnabled()) then
+		return
+	end
+	local before = session.clientHasPosition
+	InstanceArrow.checkClientPosition()
+	if session.clientHasPosition ~= before then
+		InstanceArrow.onZoneChanged()
+		if addon.AutoWaypoint then
+			addon:AutoWaypoint()
+		end
 	end
 end
 
@@ -585,6 +645,7 @@ end
 
 function addon:SetInstanceArrowEnabled(enabled)
 	state.db.instanceArrow = enabled and true or false
+	session.asked = nil
 	InstanceArrow.onZoneChanged()
 end
 
@@ -619,6 +680,10 @@ function addon:ExplainInstanceArrow()
 	self:Print(("Dungeon arrow %s; in a dungeon or raid: %s; mod-coordinates on the server: %s."):format(
 		isEnabled() and "enabled" or "disabled", session.inInstance and "yes" or "no",
 		InstanceArrow.describeServer()))
+	if session.inInstance and session.clientHasPosition then
+		self:Print("Your client has a map position here: the dungeon arrow stays hidden and the world arrow guides; "
+			.. "mod-coordinates only sends the bosses for the map pins.")
+	end
 	if position then
 		self:Print(("Position from the server: map %s, x %.1f, y %.1f."):format(tostring(position.map), position.x, position.y))
 	end
@@ -634,10 +699,10 @@ function addon:ExplainInstanceArrow()
 	local target = InstanceArrow.getTarget()
 	if target then
 		local distance = bossDistance(target, position)
-		self:Print(("Pointing at %s%s."):format(target.name, distance and (" (%d yards)"):format(distance) or ""))
+		self:Print(("Pointing at %s%s."):format(target.name, distance and (" (%.0f yards)"):format(distance) or ""))
 	end
 	if session.questTarget then
-		self:Print(("Nearest quest objective: %s (%d yards)%s."):format(session.questTarget.name,
+		self:Print(("Nearest quest objective: %s (%.0f yards)%s."):format(session.questTarget.name,
 			bossDistance(session.questTarget, position) or 0,
 			getFinalTarget() == session.questTarget and ", the arrow points there" or ""))
 	end
@@ -678,6 +743,11 @@ if CreateFrame then
 			InstanceArrow.onCombatEnded()
 		else
 			InstanceArrow.onZoneChanged(event)
+		end
+	end)
+	events:SetScript("OnUpdate", function()
+		if state.db then
+			InstanceArrow.onUpdate()
 		end
 	end)
 end

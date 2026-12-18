@@ -213,6 +213,43 @@ addon:ExplainInstanceArrow()
 assert(printed[beforeStatus + 1]:find("mod%-coordinates on the server: yes %(protocol 1, POS,WHERE,BOSSES%)"),
 	"status should say that the module answered")
 
+-- Where the client knows the player's position itself (a dungeon map: Wrath, or the WDM patch), the dungeon arrow stays
+-- hidden and the server sends no position stream; the bosses are still asked for, for the map pins.
+local clientX, clientY, mapOpen, now, mapMoves = 0.42, 0.55, false, 100, 0
+SetMapToCurrentZone = function() mapMoves = mapMoves + 1 end
+GetPlayerMapPosition = function() return clientX, clientY end
+WorldMapFrame = {IsShown = function() return mapOpen end}
+GetTime = function() return now end
+inInstance, instanceType = true, "raid"
+sent = {}
+InstanceArrow.onZoneChanged("PLAYER_ENTERING_WORLD")
+assert(table.concat(sent, "|") == "BOSSES", "with a map position only the bosses are asked for: " .. table.concat(sent, "|"))
+receive("POS 631 4812 4812 -358.3 2209.6 42.3 3.2 1 39.12 55.02 604 1")
+receive("BOSS 0 0 36612 -401.4 2211.1 42.1 Lord Marrowgar")
+receive("BOSSEND 631 0 1")
+assert(not InstanceArrow.isActive(), "the world arrow guides where the client has a map position")
+assert(InstanceArrow.getTarget().name == "Lord Marrowgar", "the bosses are still known, for the pins")
+local beforeMapStatus = #printed
+addon:ExplainInstanceArrow()
+assert(printed[beforeMapStatus + 2]:find("client has a map position"), "status should say why the arrow is hidden")
+
+-- Into a part of the instance with no map position (0,0): the dungeon arrow takes over and the stream starts.
+sent = {}
+clientX, clientY, now = 0, 0, now + 3
+InstanceArrow.onUpdate()
+assert(InstanceArrow.isActive(), "without a map position the dungeon arrow takes over")
+assert(table.concat(sent, "|") == "POS 250|WHERE", "the position stream should start: " .. table.concat(sent, "|"))
+-- With the world map open the position is not read (that would move the map), so nothing changes.
+local movesBefore = mapMoves
+clientX, clientY, mapOpen, now = 0.42, 0.55, true, now + 3
+InstanceArrow.onUpdate()
+assert(mapMoves == movesBefore and InstanceArrow.isActive(), "an open world map should not be moved by the check")
+-- Back on the map: the stream stops and the world arrow guides again.
+mapOpen, now = false, now + 3
+InstanceArrow.onUpdate()
+assert(not InstanceArrow.isActive() and sent[#sent] == "POS 0", "back on the map the stream should stop")
+SetMapToCurrentZone, GetPlayerMapPosition, WorldMapFrame = nil, nil, nil
+
 -- A client without the addon message API is left alone.
 SendAddonMessage = nil
 inInstance, instanceType = true, "raid"
