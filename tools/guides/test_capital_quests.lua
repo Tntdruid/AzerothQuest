@@ -30,9 +30,14 @@ for _, entry in ipairs({{399, "Alliance"}, {686, "Alliance"}, {5726, "Horde"}, {
 	assert(task.optional and task.onlyInPickupZone, task.text .. " is optional and shown only in its city")
 	count = count + 1
 end
-for _, questId in ipairs({7791, 7813, 7495, 7490, 14085, 14086, 8977, 3449}) do
+for _, questId in ipairs({7791, 7813, 7495, 7490, 14085, 14086, 8977}) do
 	assert(not found.Alliance[questId] and not found.Horde[questId], "quest " .. questId .. " stays out")
 end
+-- Arcane Runes ends at Pilot Xiggs Fuselighter, who has no spawn on the server (Signal for Pickup calls him to the
+-- Bay of Storms): Return to Tymor waits for it, so both are in Azshara with his place from Questie.
+local runes = found.Alliance[3449]
+assert(runes and runes.turninWaypoint and runes.turninWaypoint.mapZone == "Azshara", "Arcane Runes ends in Azshara")
+assert(found.Alliance[3461] and found.Alliance[3461].pickupWaypoint.mapZone == "Azshara", "Return to Tymor starts there")
 -- You Have Served Us Well is a Horde quest from Zardeth in Stormwind's Cellar; Grove of the Ancients comes from
 -- Arch Druid Fandral Staghelm in Darnassus.
 assert(not found.Horde[397] and not found.Horde[952], "no Horde quest from a hostile giver")

@@ -698,6 +698,20 @@ local function collectActionableWaypoints(step)
 			result = kept
 		end
 	end
+	-- With work on this continent, what lies across the sea waits until it is done: at 19 on the Zoram Strand the
+	-- route sailed to Stormwind and Ironforge for Stonetalon's deliveries, to come back for Sputtervalve in Ratchet and
+	-- the rest of Kalimdor up to 26. The guide's own steps cross when they move there; the quests in the log go along.
+	if crossingContinent and crossingContinent >= 1 then
+		local here = {}
+		for _, entry in ipairs(result) do
+			if entry.waypoint.continent == nil or entry.waypoint.continent == crossingContinent then
+				here[#here + 1] = entry
+			end
+		end
+		if #here > 0 and #here < #result then
+			result = here
+		end
+	end
 	-- All the step has left lies across the sea, while quests in the log are ready to hand in on this continent: they
 	-- come first. At 25 in Lakeshire with the Ashenvale step current, the arrow pointed 30,400 yards to Ashenvale past
 	-- Rethban Ore for Brother Paxton in Elwynn and The Absent Minded Prospector for Menethil, the boat's own harbour.
@@ -875,11 +889,32 @@ local function placeOnKnownZone(continent)
 	return best
 end
 
+local readPlayerZonePosition
+
+-- Read once per frame: GetTime() only changes between frames in WoW, and the tracker, the steps, the route and the
+-- arrows all ask during one update. Each read moves the map to the player's zone, which other addons see too.
+local frameReadAt, frameRead
 getPlayerZonePosition = function()
 	-- Do not change the map while the player has the world map open
 	if WorldMapFrame and WorldMapFrame:IsShown() or not SetMapToCurrentZone or not GetPlayerMapPosition then
 		return nil
 	end
+	local now = GetTime and GetTime()
+	if now and now == frameReadAt then
+		return unpack(frameRead)
+	end
+	frameRead = {readPlayerZonePosition()}
+	frameReadAt = now
+	return unpack(frameRead)
+end
+
+-- A test or a teleport within one frame can ask for a fresh read.
+function Waypoints.forgetPlayerPosition()
+	frameReadAt, frameRead = nil, nil
+	cachedPlayerPositionAt = nil
+end
+
+readPlayerZonePosition = function()
 	SetMapToCurrentZone()
 	local x, y = GetPlayerMapPosition("player")
 	if not x or (x == 0 and y == 0) then

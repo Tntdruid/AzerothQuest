@@ -218,15 +218,6 @@ addon:AddTasksToStep("eastern_kingdoms", "Burning Steppes: Morgan's Vigil", "All
 		onlyInPickupZone = true,
 	},
 	{
-		questId = 3461,
-		text = "Return to Tymor (3461)",
-		minLevel = 45,
-		prerequisiteQuestIds = {3449},
-		turninWaypoint = waypoint(2, "Ironforge", "Tymor", 30.96, 4.83),
-		optional = true,
-		onlyInPickupZone = true,
-	},
-	{
 		questId = 3483,
 		text = "Signal for Pickup (3483)",
 		minLevel = 45,
@@ -1748,6 +1739,18 @@ addon:AddTasksToStep("kalimdor", "Un'Goro Crater: Marshal's Refuge", "Alliance",
 		optional = true,
 		onlyInPickupZone = true,
 	},
+	-- The Morrowgrain the Feralas quest (The Mystery of Morrowgrain) waits for.
+	{
+		questId = 3785,
+		text = "Morrowgrain Research (3785)",
+		minLevel = 47,
+		prerequisiteQuestIds = {3781},
+		pickupWaypoint = waypoint(1, "Darnassus", "Mathrengyl Bearwalker", 35.37, 8.4),
+		turninWaypoint = waypoint(1, "Darnassus", "Mathrengyl Bearwalker", 35.37, 8.4),
+		supersededByQuestIds = {3803},
+		optional = true,
+		onlyInPickupZone = true,
+	},
 	{
 		questId = 5091,
 		text = "A Call to Arms: The Plaguelands! (5091)",
@@ -2320,6 +2323,16 @@ addon:AddTasksToStep("kalimdor", "Durotar: Valley of Trials", "Horde", {
 		objectiveWaypoint = waypoint(1, "Durotar", "Burning Blade Medallion", 42.71, 52.95),
 		turninWaypoint = waypoint(1, "Durotar", "Zureetha Fargaze", 42.85, 69.15),
 	},
+	-- Sends you on to Sen'jin Village, where Report to Orgnil (Razor Hill) waits for it.
+	{
+		questId = 805,
+		text = "Report to Sen'jin Village (805)",
+		minLevel = 1,
+		prerequisiteQuestIds = {794},
+		pickupWaypoint = waypoint(1, "Durotar", "Zureetha Fargaze", 42.85, 69.15),
+		navigateToTurnin = true,
+		turninWaypoint = waypoint(1, "Durotar", "Master Gadrin", 55.95, 74.72),
+	},
 })
 
 for _, faction in ipairs({"Alliance", "Horde"}) do
@@ -2333,7 +2346,49 @@ for _, faction in ipairs({"Alliance", "Horde"}) do
 			turninWaypoint = waypoint(2, "Stranglethorn Vale", "Galvan the Ancient", 50.53, 20.32),
 			optional = true,
 		},
+		-- The weapon goes back to the Fallen Hero, whose Uniting the Shattered Amulet waits for it.
+		{
+			questId = 3626,
+			text = "Return to the Blasted Lands (3626)",
+			minLevel = 45,
+			prerequisiteQuestIds = {3625},
+			pickupWaypoint = waypoint(2, "Stranglethorn Vale", "Galvan the Ancient", 50.53, 20.32),
+			navigateToTurnin = true,
+			turninWaypoint = waypoint(2, "Swamp of Sorrows", "Fallen Hero of the Horde", 34.29, 66.14),
+			optional = true,
+		},
 	})
+	-- Tymor's rubbings, taken in Azshara after Passing the Burden in Ironforge; Pilot Xiggs Fuselighter, who stands
+	-- at the Bay of Storms once Signal for Pickup has called him (no spawn of his own), takes them and sends you back.
+	if faction == "Alliance" then
+		addon:AddTasksToStep("kalimdor", "Azshara", faction, {
+			{
+				questId = 3449,
+				text = "Arcane Runes (3449)",
+				minLevel = 45,
+				prerequisiteQuestIds = {3448},
+				pickupWaypoint = waypoint(2, "Ironforge", "Tymor", 30.96, 4.83),
+				objectiveWaypoints = {
+					{objectiveText = "Rubbing: Rune of Beth'Amara", waypoint = waypoint(1, "Azshara", "Rubbing: Rune of Beth'Amara", 36.91, 53.17)},
+					{objectiveText = "Rubbing: Rune of Jin'yael", waypoint = waypoint(1, "Azshara", "Rubbing: Rune of Jin'yael", 39.56, 50.25)},
+					{objectiveText = "Rubbing: Rune of Markri", waypoint = waypoint(1, "Azshara", "Rubbing: Rune of Markri", 39.36, 55.48)},
+					{objectiveText = "Rubbing: Rune of Sael'hai", waypoint = waypoint(1, "Azshara", "Rubbing: Rune of Sael'hai", 42.38, 64.15)},
+				},
+				turninWaypoint = waypoint(1, "Azshara", "Pilot Xiggs Fuselighter", 77.81, 91.4),
+				optional = true,
+			},
+			{
+				questId = 3461,
+				text = "Return to Tymor (3461)",
+				minLevel = 45,
+				prerequisiteQuestIds = {3449},
+				pickupWaypoint = waypoint(1, "Azshara", "Pilot Xiggs Fuselighter", 77.81, 91.4),
+				navigateToTurnin = true,
+				turninWaypoint = waypoint(2, "Ironforge", "Tymor", 30.96, 4.83),
+				optional = true,
+			},
+		})
+	end
 	addon:AddTasksToStep("kalimdor", "Silithus: Cenarion Hold", faction, {
 		{
 			questId = 1124,

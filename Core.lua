@@ -688,6 +688,8 @@ end
 local KALIMDOR = 1
 local STAYS_OFF = {eastern_kingdoms = KALIMDOR}
 
+-- Removed tasks are kept on the step (step.removedTasks, step.allTasks in their order), so a guide going on to that
+-- continent can take back the ones it needs (restoreNeededTasks).
 local function removeTasks(steps, drop)
 	local dropped = {}
 	for _, step in ipairs(steps) do
@@ -695,6 +697,9 @@ local function removeTasks(steps, drop)
 		for _, task in ipairs(step.tasks or {}) do
 			if type(task) == "table" and task.questId and drop(task) then
 				dropped[task.questId] = true
+				step.allTasks = step.allTasks or {(table.unpack or unpack)(step.tasks)}
+				step.removedTasks = step.removedTasks or {}
+				step.removedTasks[task] = true
 			else
 				kept[#kept + 1] = task
 			end
@@ -767,6 +772,11 @@ local function dropOtherContinentTasks(guide, guideId, steps)
 		return false
 	end
 	guide.droppedQuestIds = removeTasks(steps, goesAway)
+	for _, step in ipairs(steps) do
+		for task in pairs(step.removedTasks or {}) do
+			task.goesAway = guideId
+		end
+	end
 	-- Quests only the other continent's guides have count as dropped too, so what waits for them goes:
 	-- An OOX of Your Own waited for Rescue OOX-17/TN! (Tanaris) and OOX-22/FE! (Feralas), which the Eastern
 	-- Kingdoms guide never had, and left the arrow with nothing but that wait.
@@ -791,6 +801,152 @@ local function dropOtherContinentTasks(guide, guideId, steps)
 	end
 end
 
+-- The factions a task is for (its own races, else its step's): prerequisites count per faction, since Alliance and
+-- Horde steps share quests (Rescue OOX-22/FE is in Camp Mojache's step only, so An OOX of Your Own never opens for
+-- the Alliance).
+local FACTIONS = {"Alliance", "Horde"}
+local function taskFactions(step, task)
+	local races = type(task) == "table" and task.races or step.races
+	if not races then
+		return {Alliance = true, Horde = true}
+	end
+	local factions = {}
+	for _, race in ipairs(races) do
+		local faction = addon.RACE_FACTIONS[race]
+		if faction then factions[faction] = true end
+	end
+	return factions
+end
+
+-- Quests the steps hold, per faction (present[questId][faction]), and the prerequisites they miss (needed[questId][faction]).
+local function questsByFaction(steps, include)
+	local present, needed = {}, {}
+	for index, step in ipairs(steps) do
+		if not include or include(index) then
+			for _, task in ipairs(step.tasks or {}) do
+				if type(task) == "table" and task.questId then
+					present[task.questId] = present[task.questId] or {}
+					for faction in pairs(taskFactions(step, task)) do present[task.questId][faction] = true end
+				end
+			end
+		end
+	end
+	return present, needed
+end
+
+local function addNeeded(steps, include, present, needed)
+	for index, step in ipairs(steps) do
+		if not include or include(index) then
+			for _, task in ipairs(step.tasks or {}) do
+				for _, questId in ipairs(type(task) == "table" and task.prerequisiteQuestIds or {}) do
+					for faction in pairs(taskFactions(step, task)) do
+						if not (present[questId] and present[questId][faction]) then
+							-- The lowest level a step waiting for it opens at.
+							needed[questId] = needed[questId] or {}
+							needed[questId][faction] = math.min(needed[questId][faction] or math.huge, step.minLevel or 0)
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+-- A task going to the other continent comes back only for a quest whose step opens no earlier than its own: Felnok
+-- Steelspring (Burning Steppes) for Chillwind Horns in Winterspring, but not the Fragments of the Past chain, from
+-- the Plaguelands at 53 back to Azshara for Remorseful Highborne, whose Winterspring step the guide has done by then.
+local function opensFor(task, factions, present, needed, level)
+	for faction in pairs(factions) do
+		local neededAt = needed[task.questId] and needed[task.questId][faction]
+		if neededAt and (not task.goesAway or (level or 0) <= neededAt) then
+			return true
+		end
+	end
+	if task.goesAway then
+		return false
+	end
+	for faction in pairs(factions) do
+		for _, questId in ipairs(task.prerequisiteQuestIds or {}) do
+			if not (present[questId] and present[questId][faction]) then
+				return false
+			end
+		end
+		local anyOf, found = task.prerequisiteQuestAnyIds, false
+		for _, questId in ipairs(anyOf or {}) do
+			found = found or (present[questId] and present[questId][faction]) or false
+		end
+		if anyOf and #anyOf > 0 and not found then
+			return false
+		end
+	end
+	return true
+end
+
+-- A guide going on to the other continent takes back the tasks removed for going there that its quests need, and
+-- the ones removed for waiting on those: Loramus in Azshara waits for The Demon Hunter, which Eastern Kingdoms had
+-- left out for its hand-in in Azshara, and neither guide had it, so the Azshara chain never opened. Steps are shared
+-- between the guides, so a step's tasks come back for every guide that has it.
+local function restoreNeededTasks(guides)
+	local changed = true
+	while changed do
+		changed = false
+		-- A task comes back only if it opens in every guide with its step: Dream Dust in the Swamp waits for a
+		-- Thousand Needles quest Kalimdor has and Eastern Kingdoms does not.
+		local verdict, steps = {}, {}
+		for guideId, guide in pairs(guides) do
+			local guideSteps = guide.continuesInto and guide.steps or {}
+			local present, needed = questsByFaction(guideSteps)
+			addNeeded(guideSteps, nil, present, needed)
+			for _, step in ipairs(guideSteps) do
+				for task in pairs(step.removedTasks or {}) do
+					-- Only where the guide that left it out goes over anyway: The Demon Hunter, from the Blasted Lands at
+					-- 45, took a level 46 to Azshara before Eastern Kingdoms crosses at 47.
+					local open = opensFor(task, taskFactions(step, task), present, needed, step.minLevel)
+						and not (task.goesAway == guideId and step.minLevel < (guide.continuesInto.fromLevel or 0))
+					if verdict[task] == nil then
+						verdict[task], steps[#steps + 1] = open, step
+					else
+						verdict[task] = verdict[task] and open
+					end
+				end
+			end
+		end
+		local seen = {}
+		for _, step in ipairs(steps) do
+			local back = {}
+			for task in pairs(not seen[step] and step.removedTasks or {}) do
+				if verdict[task] then back[task] = true end
+			end
+			seen[step] = true
+			if next(back) then
+				changed = true
+				-- Each goes back after the task it followed, into the tasks as they are now: tasks moved since (to a
+				-- return step, after their prerequisites) stay where they went.
+				for position, task in ipairs(step.allTasks) do
+					if back[task] then
+						step.removedTasks[task] = nil
+						local at = 1
+						for earlier = position - 1, 1, -1 do
+							local found
+							for index, other in ipairs(step.tasks) do
+								if other == step.allTasks[earlier] then found = index break end
+							end
+							if found then at = found + 1 break end
+						end
+						table.insert(step.tasks, at, task)
+						if step.questIds then step.questIds[#step.questIds + 1] = task.questId end
+					end
+				end
+				for task in pairs(back) do
+					for _, guide in pairs(guides) do
+						if guide.droppedQuestIds then guide.droppedQuestIds[task.questId] = nil end
+					end
+				end
+			end
+		end
+	end
+end
+
 function addon:FinalizeGuides()
 	-- The levels quests open at come from the character's setting, which is only loaded by now.
 	local lead = tonumber(state.db and state.db.questLevelLead)
@@ -799,7 +955,6 @@ function addon:FinalizeGuides()
 		if not guide.finalized and guide.steps then
 			guide.finalized = true
 			local steps = guide.steps
-			dropOtherContinentTasks(guide, guideId, steps)
 			raiseTaskLevels(steps)
 			linkRandomDropPrerequisites(steps)
 			markPassingBreadcrumbs(steps)
@@ -815,6 +970,8 @@ function addon:FinalizeGuides()
 			noteCraftedItems(steps)
 			noteWalkingNpcs(steps)
 			addServerPrerequisites(steps)
+			-- Removed only now, so the tasks a continuing guide takes back (restoreNeededTasks) are finished like the rest.
+			dropOtherContinentTasks(guide, guideId, steps)
 			dropFollowersOfDropped(guide, steps)
 			moveFollowersAfterPrerequisites(steps)
 			local index = 1
@@ -852,9 +1009,55 @@ function addon:FinalizeGuides()
 		local other = continues and self.guides[continues.guide]
 		if other and not guide.continued and guide.steps then
 			guide.continued = true
+			local taken = {}
 			for index = 1, other.ownStepCount or 0 do
 				local step = other.steps[index]
-				if not step.factionNotice and step.minLevel and step.minLevel >= (continues.fromLevel or 0) then
+				taken[index] = not step.factionNotice and step.minLevel and step.minLevel >= (continues.fromLevel or 0)
+			end
+			-- And the earlier steps with the quests those need first: Kalimdor took Duskwood's level 20 step from 18, but
+			-- not the level 17 one with Raven Hill and The Hermit, so Jitters' Growling Gut and Supplies from Darkshire
+			-- never opened and eleven quests were left. Repeated, for prerequisites of the steps pulled in.
+			local changed = true
+			while changed do
+				changed = false
+				local function isTaken(index) return taken[index] end
+				local present, needed = questsByFaction(guide.steps)
+				local more = questsByFaction(other.steps, isTaken)
+				for questId, factions in pairs(more) do
+					present[questId] = present[questId] or {}
+					for faction in pairs(factions) do present[questId][faction] = true end
+				end
+				addNeeded(other.steps, isTaken, present, needed)
+				for index = 1, other.ownStepCount or 0 do
+					local step = other.steps[index]
+					if not taken[index] and not step.factionNotice and step.minLevel then
+						for _, task in ipairs(step.tasks or {}) do
+							local wanted = type(task) == "table" and needed[task.questId]
+							for faction in pairs(wanted and taskFactions(step, task) or {}) do
+								if wanted[faction] then
+									taken[index], changed = true, true
+								end
+							end
+						end
+					end
+				end
+			end
+			for index = 1, other.ownStepCount or 0 do
+				local step = other.steps[index]
+				if taken[index] then
+					-- A step taken for its prerequisites opens from the level the guide continues at too, through a view
+					-- of it: else a level 16 Night Elf went to Redridge for the Elwynn errands. Writes reach the step.
+					local fromLevel = continues.fromLevel or 0
+					if step.minLevel < fromLevel then
+						step = setmetatable({}, {
+							__index = function(_, key)
+								if key == "minLevel" then return fromLevel end
+								if key == "sourceStep" then return other.steps[index] end
+								return other.steps[index][key]
+							end,
+							__newindex = other.steps[index],
+						})
+					end
 					table.insert(guide.steps, step)
 					-- A quest the guide dropped for leading to Kalimdor is no longer one to abandon once a
 					-- continued step has it.
@@ -867,6 +1070,7 @@ function addon:FinalizeGuides()
 			end
 		end
 	end
+	restoreNeededTasks(self.guides or {})
 end
 
 function addon:RegisterGuide(guide)
@@ -1519,9 +1723,25 @@ function addon:OnInitialize()
 	self:RegisterChatCommand("aq", "SlashCommand")
 end
 
+-- The guides know zones and quests by their English names, so on a client in another language they may not find
+-- the player's zone. Said once at login; nil on an English client.
+function addon:GetLocaleNotice()
+	local locale = GetLocale and GetLocale()
+	if not locale or locale == "enUS" or locale == "enGB" then
+		return nil
+	end
+	return ("AzerothQuest is made for an English client. Your client is %s: the guides know zones by their English "
+		.. "names, so the step and the arrow may not find your zone. Item icons and gear upgrades work."):format(locale)
+end
+
 function addon:OnEnable()
 	if self.loadFailed then
 		return
+	end
+	local localeNotice = self:GetLocaleNotice()
+	if localeNotice and not self.localeNoticeShown then
+		self.localeNoticeShown = true
+		self:Print(localeNotice)
 	end
 	addon.ProgressionTab.attach()
 	if not self.autoWaypointFrame then

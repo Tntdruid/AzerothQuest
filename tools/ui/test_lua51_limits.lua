@@ -2,7 +2,7 @@
 -- client refuses to load the file. The tests run on a newer Lua with higher limits, so check the
 -- addon's own files with `luac -l -l` and keep a safety margin.
 local root = arg[1] or "."
-local MAX_LOCALS, MAX_UPVALUES = 160, 50
+local MAX_LOCALS, MAX_UPVALUES = 130, 50
 
 local files = {}
 for line in io.lines(root .. "/AzerothQuest.toc") do

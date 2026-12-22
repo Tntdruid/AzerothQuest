@@ -48,6 +48,34 @@ local function updateContainerFrame(frame)
 	end
 end
 
+-- Attack (6603) and Auto Shot (75) by spell ID, so the names match in any client language.
+local WEAPON_SPELL_SLOTS = {[6603] = 16, [75] = 18}
+local weaponSlotBySpellName
+
+local function weaponSlotForSpell(spell)
+	if not weaponSlotBySpellName then
+		weaponSlotBySpellName = {}
+		for spellId, slot in pairs(WEAPON_SPELL_SLOTS) do
+			local name = GetSpellInfo and GetSpellInfo(spellId)
+			if name then
+				weaponSlotBySpellName[name] = slot
+			end
+		end
+	end
+	return spell and weaponSlotBySpellName[spell] or nil
+end
+ItemIcons.weaponSlotForSpell = weaponSlotForSpell
+
+-- Armor and weapons, told by where they are worn (not by the item type's name, which is in the client's
+-- language): bags, quivers and ammunition are left to the client.
+local NOT_WORN = {[""] = true, INVTYPE_BAG = true, INVTYPE_QUIVER = true, INVTYPE_AMMO = true}
+
+local function isWornGear(link)
+	local equipLoc = select(9, GetItemInfo(link))
+	return equipLoc ~= nil and not NOT_WORN[equipLoc]
+end
+ItemIcons.isWornGear = isWornGear
+
 -- Action bars: an item on a button gets its own icon; Attack and Auto Shot the weapon's.
 local function updateActionButton(self)
 	local button = self
@@ -63,11 +91,9 @@ local function updateActionButton(self)
 	if kind == "item" then
 		texture = itemTexture(id)
 	elseif kind == "spell" then
-		local spell = GetSpellName(id, BOOKTYPE_SPELL)
-		if spell == "Attack" then
-			texture = GetInventoryItemTexture("player", 16)
-		elseif spell == "Auto Shot" then
-			texture = GetInventoryItemTexture("player", 18)
+		local slot = weaponSlotForSpell(GetSpellName(id, BOOKTYPE_SPELL))
+		if slot then
+			texture = GetInventoryItemTexture("player", slot)
 		end
 	end
 	local icon = _G[button:GetName() .. "Icon"]
@@ -117,8 +143,7 @@ local function onContainerButtonClick(self, mouseButton)
 	local bag, slot = parent:GetID(), self:GetID()
 	local link = GetContainerItemLink(bag, slot)
 	if mouseButton == "RightButton" and link and link == hoveredLink and not InCombatLockdown() then
-		local itemType = select(6, GetItemInfo(link))
-		if itemType == "Armor" or itemType == "Weapon" then
+		if isWornGear(link) then
 			PickupContainerItem(bag, slot)
 			AutoEquipCursorItem()
 		end

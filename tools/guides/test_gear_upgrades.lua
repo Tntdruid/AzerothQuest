@@ -430,4 +430,22 @@ for _, suggestion in ipairs(AzerothQuest.GearUpgrades.FindUpgrades()) do
 end
 assert(offHandWeapon, "with Dual Wield the empty off hand takes a weapon again")
 
-print("PASS: standalone gear scoring, candidate filtering, and addon load order")
+-- GearUpgrades reads weapon and armor subtypes in English, matched through the auction house's list.
+GetAuctionItemSubClasses = function(classId)
+	if classId == 1 then
+		return "Einhandäxte", "Zweihandäxte", "Bogen", "Schusswaffen", "Einhandstreitkolben", "Zweihandstreitkolben",
+			"Stangenwaffen", "Einhandschwerter", "Zweihandschwerter", "Stäbe", "Faustwaffen", "Verschiedenes",
+			"Dolche", "Wurfwaffen", "Armbrüste", "Zauberstäbe", "Angelruten"
+	end
+	return "Verschiedenes", "Stoff", "Leder", "Schwere Rüstung", "Platte", "Schilde", "Buchbände", "Götzen",
+		"Totems", "Siegel"
+end
+-- A fresh copy, as the names are read once.
+assert(loadfile(root .. "/GearUpgrades.lua"))()
+local gear = AzerothQuest.GearUpgrades
+assert(gear.englishSubType("Schusswaffen") == "Guns" and gear.englishSubType("Stangenwaffen") == "Polearms",
+	"German weapon subtypes in English")
+assert(gear.englishSubType("Schwere Rüstung") == "Mail" and gear.englishSubType("Götzen") == "Idols",
+	"German armor subtypes in English")
+assert(gear.englishSubType("Unbekannt") == "Unbekannt", "an unknown name is left as it is")
+print("PASS: standalone gear scoring, candidate filtering, addon load order and subtypes in any client language")

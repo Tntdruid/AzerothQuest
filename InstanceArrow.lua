@@ -62,9 +62,15 @@ function InstanceArrow.checkClientPosition(force)
 		return session.clientHasPosition or false
 	end
 	session.clientCheckedAt = now
-	SetMapToCurrentZone()
-	local x, y = GetPlayerMapPosition("player")
-	session.clientHasPosition = (x and y and (x > 0 or y > 0)) and true or false
+	-- The shared read (once per frame), which is nil where the client has no position (0,0).
+	local read = addon.Waypoints and addon.Waypoints.getPlayerZonePosition
+	if read then
+		session.clientHasPosition = read() ~= nil
+	else
+		SetMapToCurrentZone()
+		local x, y = GetPlayerMapPosition("player")
+		session.clientHasPosition = (x and y and (x > 0 or y > 0)) and true or false
+	end
 	return session.clientHasPosition
 end
 

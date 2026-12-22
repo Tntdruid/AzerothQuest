@@ -31,7 +31,7 @@ GetQuestLogLeaderBoard = function() return "Something: 0/1", "monster", nil end
 -- Everything of the guide's own steps done that a 56 can take.
 local done, plaguelands = {}, nil
 for index, step in ipairs(guide.steps) do
-	if not kalimdorSteps[step] then
+	if not kalimdorSteps[step.sourceStep or step] then
 		if step.zone == "Eastern Plaguelands: Light's Hope Chapel" and step.races and step.races[1] == "Human" then
 			plaguelands = index
 		end
@@ -57,12 +57,12 @@ local function current()
 	return addon.Steps.findCurrentStep()
 end
 local step = current()
-assert(step and kalimdorSteps[step], "with Eastern Kingdoms done, a Kalimdor step: " .. tostring(step and step.zone))
+assert(step and kalimdorSteps[step.sourceStep or step], "with Eastern Kingdoms done, a Kalimdor step: " .. tostring(step and step.zone))
 -- Away from the step's zone the saved step was kept, waiting for 57: in Ironforge and the Wetlands too.
 for _, away in ipairs({"Ironforge", "Wetlands"}) do
 	zone = away
 	step = current()
-	assert(step and kalimdorSteps[step], "from " .. away .. " too: " .. tostring(step and step.zone))
+	assert(step and kalimdorSteps[step.sourceStep or step], "from " .. away .. " too: " .. tostring(step and step.zone))
 end
 -- At 57 the Plaguelands' step is due again.
 level = 57
@@ -72,13 +72,14 @@ level = 56
 zone = "Un'Goro Crater"
 step = current()
 assert(step and step.zone == "Un'Goro Crater: Marshal's Refuge", "in Un'Goro Crater its step: " .. tostring(step and step.zone))
--- And the other way: Kalimdor continues with Eastern Kingdoms' steps from 18, its own only, not its steps back.
+-- And the other way: Kalimdor continues with Eastern Kingdoms' steps from 18 (earlier ones holding quests those need
+-- first open from 18 too), its own only, not its steps back.
 local kalimdor, ekSteps, ownSteps, plaguelandsThere = addon.guides.kalimdor, {}, {}, false
 for index = 1, guide.ownStepCount do ekSteps[guide.steps[index]] = true end
 for _, s in ipairs(kalimdor.steps) do
 	assert(not ownSteps[s], "a step only once: " .. tostring(s.zone))
 	ownSteps[s] = true
-	if ekSteps[s] then
+	if ekSteps[s.sourceStep or s] then
 		assert(s.minLevel >= 18, s.zone .. " is from 18")
 		plaguelandsThere = plaguelandsThere or s.zone == "Eastern Plaguelands: Light's Hope Chapel"
 	end

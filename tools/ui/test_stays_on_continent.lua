@@ -13,9 +13,17 @@ addon:FinalizeGuides()
 -- done Eastern Kingdoms, its last quests at 57, and the arrow had nothing. Those steps are the Kalimdor guide's own.
 local kalimdorSteps, continued = {}, {}
 for index = 1, addon.guides.kalimdor.ownStepCount do kalimdorSteps[addon.guides.kalimdor.steps[index]] = true end
+-- Quests going to Kalimdor stay where a quest of the guide (in Kalimdor, after the boat) waits for them: Loramus in
+-- Azshara waits for The Demon Hunter from the Blasted Lands.
+local neededThere = {}
+for _, step in ipairs(addon.guides.eastern_kingdoms.steps) do
+	for _, task in ipairs(step.tasks or {}) do
+		for _, questId in ipairs(type(task) == "table" and task.prerequisiteQuestIds or {}) do neededThere[questId] = true end
+	end
+end
 local found = {}
 for index, step in ipairs(addon.guides.eastern_kingdoms.steps) do
-	if kalimdorSteps[step] then
+	if kalimdorSteps[step.sourceStep or step] then
 		continued[step.zone] = true
 		assert(step.minLevel >= 47, step.zone .. " is from level 47")
 		for _, task in ipairs(step.tasks or {}) do
@@ -31,7 +39,8 @@ for index, step in ipairs(addon.guides.eastern_kingdoms.steps) do
 		if type(task) == "table" and task.questId then
 			found[task.questId] = true
 			for _, key in ipairs({"pickupWaypoint", "objectiveWaypoint", "turninWaypoint"}) do
-				assert(kalimdorSteps[step] or not (task[key] and task[key].continent == 1), task.text .. " goes to Kalimdor")
+				assert(kalimdorSteps[step.sourceStep or step] or neededThere[task.questId]
+					or not (task[key] and task[key].continent == 1), task.text .. " goes to Kalimdor")
 			end
 		end
 	end
@@ -42,7 +51,17 @@ end
 assert(not found[623] and not found[625] and not found[4787], "Akiris by the Bundle, Cortello's Riddle (625), The Ancient Egg")
 assert(found[9170], "Ghostlands quests stay")
 assert(not found[1127] and not found[50] and not found[2964], "quests waiting for a dropped one go too")
-assert(not found[3721], "An OOX of Your Own waits for Kalimdor OOX rescues the guide never had: it goes too")
+-- An OOX of Your Own waits for the Kalimdor OOX rescues: the Horde has them all in its continued steps (Rescue OOX-22/FE
+-- at Camp Mojache), the Alliance not, so it stays out of the Alliance's steps.
+local ooxFor = {}
+for _, step in ipairs(addon.guides.eastern_kingdoms.steps) do
+	for _, task in ipairs(step.tasks or {}) do
+		if type(task) == "table" and task.questId == 3721 then
+			ooxFor[addon.RACE_FACTIONS[step.races[1]]] = true
+		end
+	end
+end
+assert(not ooxFor.Alliance and ooxFor.Horde, "An OOX of Your Own only where all three rescues are")
 assert(found[836], "Rescue OOX-09/HL! in the Hinterlands stays")
 assert(not found[735] and not found[737], "The Star, the Hand and the Heart: Dagun is summoned in Dustwallow Marsh")
 assert(found[3385] and not found[3402], "The Undermarket stays; its follow-up to Vizzklick in Tanaris goes")

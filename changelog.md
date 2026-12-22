@@ -2,6 +2,22 @@
 
 Alle væsentlige ændringer i AzerothQuest dokumenteres her.
 
+## Unreleased
+
+## 1.10.0 - 2026-12-22
+
+### Changed
+
+- Item icons and gear upgrades work in any client language: Attack and Auto Shot are found by spell, armor and weapons by where they are worn, and weapon and armor types through the auction house's own list. On a client in another language than English, AzerothQuest says once at login that the guides need English zone names.
+- Your position is read once per frame instead of once for every part that asks, so the map is moved to your zone far less often, which other map addons see too.
+
+### Fixed
+
+- With work left on the continent you are on, the arrow no longer sails to the other one for a delivery: at 19 on the Zoram Strand it went to Stormwind and Ironforge for Stonetalon's deliveries, to come back for Ratchet and the rest of Kalimdor. They wait until this continent is done.
+- The Kalimdor guide's Duskwood quests open: it took Duskwood's level 20 step from Eastern Kingdoms but not the earlier one with Raven Hill and The Hermit, so Jitters' Growling Gut, Supplies from Darkshire and the rest of the step never opened. A guide continuing into another now takes the steps with the quests its steps need first; they open from the level the guide continues at.
+- Quest chains that could never open now can. Felnok Steelspring (Burning Steppes) is back for Chillwind Horns in Winterspring, and The Key to Scholomance and Araj's Scarab are back in Western Plaguelands. These quests had been left out for going to the other continent. A quest Eastern Kingdoms leaves out for going to Kalimdor now comes back when a quest after the boat waits for it. The Horde gets An OOX of Your Own, since it has all three OOX rescues. Added missing links: Arcane Runes for Return to Tymor, Return to the Blasted Lands for Uniting the Shattered Amulet, Report to Sen'jin Village for Report to Orgnil, and Morrowgrain Research for The Mystery of Morrowgrain.
+- The Raene's Cleansing step in Ashenvale stays open to level 33 (was 30): its last quests are level 28 and still green, but a Night Elf back from Duskwood at 30 found it closed at 31.
+
 ## 1.9.0 - 2026-12-18
 
 ### Changed

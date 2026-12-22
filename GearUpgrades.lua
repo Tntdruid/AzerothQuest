@@ -246,22 +246,36 @@ local function getMaxArmorRank(class, level)
 	return 1
 end
 
--- GetItemInfo giver subtype som lokaliseret tekst, saa vi slaar navnene op via auction house-listen
--- (Armor er klasse 2: Miscellaneous, Cloth, Leather, Mail, Plate, ...). Fejler opslaget, tillader vi alt.
-local armorRankByName
-local function getArmorRank(subType)
-	if not armorRankByName then
-		armorRankByName = {}
-		if GetAuctionItemSubClasses then
-			local names = {GetAuctionItemSubClasses(2)}
-			for rank = 1, 4 do
-				if names[rank + 1] then
-					armorRankByName[names[rank + 1]] = rank
+-- GetItemInfo gives the subtype in the client's language. The auction house lists the same names in a fixed order
+-- (ItemSubClass.dbc's order without the hidden subclasses), so each local name is matched to its English one there.
+-- Lists of another length (an unexpected client) leave the names as they are.
+local ENGLISH_SUBCLASSES = {
+	[1] = {"One-Handed Axes", "Two-Handed Axes", "Bows", "Guns", "One-Handed Maces", "Two-Handed Maces", "Polearms",
+		"One-Handed Swords", "Two-Handed Swords", "Staves", "Fist Weapons", "Miscellaneous", "Daggers", "Thrown",
+		"Crossbows", "Wands", "Fishing Poles"},
+	[2] = {"Miscellaneous", "Cloth", "Leather", "Mail", "Plate", "Shields", "Librams", "Idols", "Totems", "Sigils"},
+}
+local englishByLocalName
+
+local function englishSubType(subType)
+	if not englishByLocalName then
+		englishByLocalName = {}
+		for classId, english in pairs(ENGLISH_SUBCLASSES) do
+			local names = GetAuctionItemSubClasses and {GetAuctionItemSubClasses(classId)} or {}
+			if #names == #english then
+				for index, name in ipairs(names) do
+					englishByLocalName[name] = english[index]
 				end
 			end
 		end
 	end
-	return subType and armorRankByName[subType] or nil
+	return subType and englishByLocalName[subType] or subType
+end
+gearUpgrades.englishSubType = englishSubType
+
+local ARMOR_RANKS = {Cloth = 1, Leather = 2, Mail = 3, Plate = 4}
+local function getArmorRank(subType)
+	return subType and ARMOR_RANKS[subType] or nil
 end
 
 local function canUseWeapon(class, equipLoc, subType)
@@ -271,7 +285,7 @@ local function canUseWeapon(class, equipLoc, subType)
 		and equipLoc ~= "INVTYPE_RANGEDRIGHT" and equipLoc ~= "INVTYPE_THROWN") then
 		return true
 	end
-	-- Unknown names (another client language) are allowed rather than hiding every weapon.
+	-- Unknown names (an unexpected client) are allowed rather than hiding every weapon.
 	local subclass = subType and WEAPON_SUBCLASS_IDS[subType]
 	if TOOL_WEAPON_SUBCLASSES[subclass] then
 		return false
@@ -388,6 +402,7 @@ local function inspectItem(itemLink, class, level)
 	if not name then
 		return "uncached"
 	end
+	subType = englishSubType(subType)
 	if (tonumber(requiredLevel) or 0) > level then
 		return "skip"
 	end

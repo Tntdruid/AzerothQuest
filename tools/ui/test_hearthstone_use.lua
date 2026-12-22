@@ -47,6 +47,7 @@ bind = "Booty Bay"
 Astrolabe = {ComputeDistance = function(_, _, zone) return zone == 1 and 9000 or 600 end}
 assert(hearth(), "outside, far away: hearth")
 GetCurrentMapContinent = function() return -1 end
+AzerothQuest.Waypoints.forgetPlayerPosition() -- the position is read once per frame
 assert(not hearth(), "inside an instance: nothing")
 GetCurrentMapContinent = function() return 2 end
 print("PASS: the tracker says when the hearthstone saves the way")

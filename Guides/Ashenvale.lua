@@ -396,7 +396,9 @@ addon:RegisterGuideSection("kalimdor", {
 				turninWaypoint = serverWaypoint(1, "Ashenvale", "Vindicator Vedaar", 86.48, 44.17),
 			},
 		}, true, nil, darkshoreRequiredQuestIds),
-	section(18, 30, "Ashenvale: Raene's Cleansing",
+	-- Up to 33: its last quests are level 28, still green there, and a Night Elf back from Duskwood at 30 found the step
+	-- closed at 31 with Raene's Cleansing (4) to pick up.
+	section(18, 33, "Ashenvale: Raene's Cleansing",
 		"Follow Raene's search from Teronis' remains through Dartol's Rod and Krolg's furbolg camp; pick up Velene's nearby elemental investigation.",
 		{991, 1023, 1024, 1025, 1026, 1027, 1028, 1055, 1029, 1030, 1045, 1046, 1016, 1017}, {
 			task(991, "Raene's Cleansing", 18, raene, teronis, teronis,

@@ -1007,24 +1007,9 @@ local function appendOtherQuestItems(items, others)
 	end
 end
 
-updateTracker = function()
-	local tracker = createTracker()
-	local frozen = isTrackerFrozen(tracker)
-	if not trackerEnabled or not state.activeGuide then
-		if not frozen then
-			tracker:Hide()
-		end
-		return
-	end
-	local step = findCurrentStep()
-	if not step then
-		if not frozen then
-			tracker:Hide()
-		end
-		return
-	end
-
-	local entries, doneCount, skippedCount, questCount, pickups = {}, 0, 0, 0, {}
+-- The tasks the tracker looks at: every task of the current step, and of other steps only those in the quest log
+-- (active or ready to hand in), so a refresh works out their state and the current step's, not all 2700 guide tasks.
+local function collectTrackerTasks(step)
 	local tasks = {}
 	local stepHasQuests, stepHasEligibleQuests = false, false
 	local questLog = addon.QuestState.scanQuestLog()
@@ -1035,8 +1020,6 @@ updateTracker = function()
 					if guideStep == step then
 						stepHasQuests = true
 					end
-					-- Other steps only add quests in the log (active or ready to hand in), so a refresh
-					-- works out the state of those and the current step's, not all 2700 guide tasks.
 					if taskIsPlayerRaceAvailable(task) and (guideStep == step or isTaskInQuestLog(task, questLog)) then
 						if guideStep == step then
 							stepHasEligibleQuests = true
@@ -1051,7 +1034,12 @@ updateTracker = function()
 			end
 		end
 	end
+	return tasks, stepHasQuests, stepHasEligibleQuests, questLog
+end
 
+-- One entry per quest to show, with its state, objectives and waypoint, and the current step's counts.
+local function buildTrackerEntries(tasks)
+	local entries, pickups, questCount, doneCount, skippedCount = {}, {}, 0, 0, 0
 	local seenQuestIds = {}
 	for _, taskEntry in ipairs(tasks) do
 		local index, task = taskEntry.order, taskEntry.task
@@ -1095,6 +1083,11 @@ updateTracker = function()
 			end
 		end
 	end
+	return entries, pickups, questCount, doneCount, skippedCount
+end
+
+-- Sorted by distance and the planned route, the arrow's target first. Returns whether the player is in combat.
+local function sortTrackerEntries(tracker, entries)
 	local playerContinent, playerZone, playerX, playerY = getPlayerZonePosition()
 	tracker.lastSortPosition = playerContinent
 		and {continent = playerContinent, zone = playerZone, x = playerX, y = playerY} or nil
@@ -1130,6 +1123,134 @@ updateTracker = function()
 			tracker.layoutOrder[entry.task] = position
 		end
 	end
+	return inCombat
+end
+
+-- The row for one entry: in full for the quest to do next (or everything with /aq tracker full), else one line
+-- with the rest in its tooltip.
+local function buildTrackerItem(entry, entryIndex, compactMode, currentZoneName, spotGroups)
+	local task, status = entry.task, entry.status
+	local title = task.text:gsub("%s*%(%d+%)%s*$", "")
+	local waypoint = entry.waypoint
+	local elsewhere = waypoint and currentZoneName and waypoint.mapZone ~= currentZoneName
+	local titleColor = TRACKER_TITLE_COLORS[status] or "ffffff"
+	if (elsewhere and status ~= "turnin") or (entry.tooHigh and not entry.arrowTarget) then
+		titleColor = "9aa3ab"
+	end
+	-- The quest's place on the planned route (Route.lua): "1." is where the arrow goes now.
+	local routeNumber = entry.routeRank and ("|cffffd100%d.|r "):format(entry.routeRank) or ""
+	local headline = TRACKER_ICONS[status] .. routeNumber .. "|cff" .. titleColor .. title .. "|r"
+	-- A running quest timer (MacKreel's Moonshine): the row counts it down every second.
+	local timerQuestId = task.timeLimit and (status == "active" or status == "turnin") and task.questId
+		and addon.QuestState.getQuestTimeLeft(task.questId) and task.questId or nil
+	if timerQuestId then
+		headline = headline .. " " .. TIMER_PLACEHOLDER
+	end
+
+	local details = {}
+	local waypointHint = getTrackerWaypointHint(status, waypoint)
+	if waypointHint then
+		table.insert(details, "|cff8b9299" .. waypointHint .. "|r")
+	end
+	if status == "pickup" and task.pickupHint then
+		table.insert(details, "|cff8b9299" .. task.pickupHint .. "|r")
+	end
+	appendChainHint(details, task)
+	if entry.tooHigh and entry.arrowTarget then
+		table.insert(details, ("|cffff8060Above your quest level setting (level %d), but nothing else is left nearby.|r")
+			:format(entry.tooHigh))
+	elseif entry.tooHigh then
+		table.insert(details, ("|cffff8060Too high for now: come back at level %d.|r"):format(entry.tooHigh))
+	end
+	local notice = task.notice or (status == "done" and task.noticeAfterComplete)
+	if notice then
+		table.insert(details, "|cff8b9299" .. notice .. "|r")
+	end
+	local group = entry.spotKey and spotGroups[entry.spotKey]
+	if group and #group > 1 then
+		local others = {}
+		for _, other in ipairs(group) do
+			if other ~= entry then
+				table.insert(others, (other.task.text:gsub("%s*%(%d+%)%s*$", "")))
+			end
+		end
+		table.insert(details, "|cff67d391Same spot:|r |cff8b9299" .. table.concat(others, ", ") .. "|r")
+	end
+	for _, objective in ipairs(entry.objectives) do
+		table.insert(details, colorObjective(objective))
+	end
+	-- Party members without the quest (Group.lua); shift-click shares it.
+	local missing = (status == "active" or status == "turnin") and addon.Group
+		and addon.Group.membersWithout(task.questId) or {}
+	if #missing > 0 then
+		table.insert(details, ("|cffd9c27aNot in log: %s (shift-click to share)|r"):format(table.concat(missing, ", ")))
+	end
+
+	local text, detailLines
+	-- The first quest is shown in full as the one to do next, unless it is for later or for another zone.
+	local focus = entryIndex == 1 and (not entry.tooHigh or entry.arrowTarget) and not isAwayFromStep(entry)
+	if not compactMode or focus then
+		local lines = {headline}
+		for _, line in ipairs(details) do
+			table.insert(lines, "    " .. line)
+		end
+		text = table.concat(lines, "\n")
+	else
+		local suffix
+		local current, maximum = summarizeObjectives(entry.objectives)
+		if elsewhere then
+			suffix = "|cff8b9299> " .. waypoint.mapZone .. "|r"
+		elseif status == "turnin" and waypoint then
+			suffix = "|cff8b9299" .. stripWaypointTag(waypoint.text) .. "|r"
+		elseif maximum > 0 then
+			suffix = colorProgress(current, maximum)
+		elseif waypoint then
+			suffix = "|cff8b9299" .. stripWaypointTag(waypoint.text) .. "|r"
+		end
+		text = headline .. (suffix and ("  " .. suffix) or "")
+		detailLines = details
+	end
+
+	local useItem, startItem, startItemId = getQuestTrackerItemButton(task, status)
+	return {
+		text = text,
+		detailLines = detailLines,
+		detailTitle = title,
+		focus = focus,
+		status = status,
+		waypoint = waypoint,
+		questIds = task.questIds or (task.questId and {task.questId}),
+		markTarget = entry.markTarget,
+		markByPrefix = entry.markByPrefix,
+		markAlternates = entry.markAlternates,
+		startItem = startItem,
+		startItemId = startItemId,
+		itemName = startItem,
+		useItem = useItem,
+		timerQuestId = timerQuestId,
+	}
+end
+
+updateTracker = function()
+	local tracker = createTracker()
+	local frozen = isTrackerFrozen(tracker)
+	if not trackerEnabled or not state.activeGuide then
+		if not frozen then
+			tracker:Hide()
+		end
+		return
+	end
+	local step = findCurrentStep()
+	if not step then
+		if not frozen then
+			tracker:Hide()
+		end
+		return
+	end
+
+	local tasks, stepHasQuests, stepHasEligibleQuests, questLog = collectTrackerTasks(step)
+	local entries, pickups, questCount, doneCount, skippedCount = buildTrackerEntries(tasks)
+	local inCombat = sortTrackerEntries(tracker, entries)
 
 	local spotGroups = groupSameSpots(entries)
 	local readyCount, activeCount, partialProgress = 0, 0, 0
@@ -1199,106 +1320,7 @@ updateTracker = function()
 	-- Redridge and Duskwood quests taken early had a dozen grey rows under the ones to do now.
 	local listedEntries, laterItem = splitLaterQuests(entries, compactMode)
 	for entryIndex, entry in ipairs(listedEntries) do
-		local task, status = entry.task, entry.status
-		local title = task.text:gsub("%s*%(%d+%)%s*$", "")
-		local waypoint = entry.waypoint
-		local elsewhere = waypoint and currentZoneName and waypoint.mapZone ~= currentZoneName
-		local titleColor = TRACKER_TITLE_COLORS[status] or "ffffff"
-		if (elsewhere and status ~= "turnin") or (entry.tooHigh and not entry.arrowTarget) then
-			titleColor = "9aa3ab"
-		end
-		-- The quest's place on the planned route (Route.lua): "1." is where the arrow goes now.
-		local routeNumber = entry.routeRank and ("|cffffd100%d.|r "):format(entry.routeRank) or ""
-		local headline = TRACKER_ICONS[status] .. routeNumber .. "|cff" .. titleColor .. title .. "|r"
-		-- A running quest timer (MacKreel's Moonshine): the row counts it down every second.
-		local timerQuestId = task.timeLimit and (status == "active" or status == "turnin") and task.questId
-			and addon.QuestState.getQuestTimeLeft(task.questId) and task.questId or nil
-		if timerQuestId then
-			headline = headline .. " " .. TIMER_PLACEHOLDER
-		end
-
-		local details = {}
-		local waypointHint = getTrackerWaypointHint(status, waypoint)
-		if waypointHint then
-			table.insert(details, "|cff8b9299" .. waypointHint .. "|r")
-		end
-		if status == "pickup" and task.pickupHint then
-			table.insert(details, "|cff8b9299" .. task.pickupHint .. "|r")
-		end
-		appendChainHint(details, task)
-		if entry.tooHigh and entry.arrowTarget then
-			table.insert(details, ("|cffff8060Above your quest level setting (level %d), but nothing else is left nearby.|r")
-				:format(entry.tooHigh))
-		elseif entry.tooHigh then
-			table.insert(details, ("|cffff8060Too high for now: come back at level %d.|r"):format(entry.tooHigh))
-		end
-		local notice = task.notice or (status == "done" and task.noticeAfterComplete)
-		if notice then
-			table.insert(details, "|cff8b9299" .. notice .. "|r")
-		end
-		local group = entry.spotKey and spotGroups[entry.spotKey]
-		if group and #group > 1 then
-			local others = {}
-			for _, other in ipairs(group) do
-				if other ~= entry then
-					table.insert(others, (other.task.text:gsub("%s*%(%d+%)%s*$", "")))
-				end
-			end
-			table.insert(details, "|cff67d391Same spot:|r |cff8b9299" .. table.concat(others, ", ") .. "|r")
-		end
-		for _, objective in ipairs(entry.objectives) do
-			table.insert(details, colorObjective(objective))
-		end
-		-- Party members without the quest (Group.lua); shift-click shares it.
-		local missing = (status == "active" or status == "turnin") and addon.Group
-			and addon.Group.membersWithout(task.questId) or {}
-		if #missing > 0 then
-			table.insert(details, ("|cffd9c27aNot in log: %s (shift-click to share)|r"):format(table.concat(missing, ", ")))
-		end
-
-		local text, detailLines
-		-- The first quest is shown in full as the one to do next, unless it is for later or for another zone.
-		local focus = entryIndex == 1 and (not entry.tooHigh or entry.arrowTarget) and not isAwayFromStep(entry)
-		if not compactMode or focus then
-			local lines = {headline}
-			for _, line in ipairs(details) do
-				table.insert(lines, "    " .. line)
-			end
-			text = table.concat(lines, "\n")
-		else
-			local suffix
-			local current, maximum = summarizeObjectives(entry.objectives)
-			if elsewhere then
-				suffix = "|cff8b9299> " .. waypoint.mapZone .. "|r"
-			elseif status == "turnin" and waypoint then
-				suffix = "|cff8b9299" .. stripWaypointTag(waypoint.text) .. "|r"
-			elseif maximum > 0 then
-				suffix = colorProgress(current, maximum)
-			elseif waypoint then
-				suffix = "|cff8b9299" .. stripWaypointTag(waypoint.text) .. "|r"
-			end
-			text = headline .. (suffix and ("  " .. suffix) or "")
-			detailLines = details
-		end
-
-		local useItem, startItem, startItemId = getQuestTrackerItemButton(task, status)
-		table.insert(items, {
-			text = text,
-			detailLines = detailLines,
-			detailTitle = title,
-			focus = focus,
-			status = status,
-			waypoint = waypoint,
-			questIds = task.questIds or (task.questId and {task.questId}),
-			markTarget = entry.markTarget,
-			markByPrefix = entry.markByPrefix,
-			markAlternates = entry.markAlternates,
-			startItem = startItem,
-			startItemId = startItemId,
-			itemName = startItem,
-			useItem = useItem,
-			timerQuestId = timerQuestId,
-		})
+		table.insert(items, buildTrackerItem(entry, entryIndex, compactMode, currentZoneName, spotGroups))
 	end
 	if #items == 0 and not laterItem then
 		items[1] = {text = getEmptyStepMessage(step, stepHasQuests and not stepHasEligibleQuests, questCount,

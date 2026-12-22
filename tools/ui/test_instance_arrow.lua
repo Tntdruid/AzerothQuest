@@ -218,6 +218,8 @@ assert(printed[beforeStatus + 1]:find("mod%-coordinates on the server: yes %(pro
 local clientX, clientY, mapOpen, now, mapMoves = 0.42, 0.55, false, 100, 0
 SetMapToCurrentZone = function() mapMoves = mapMoves + 1 end
 GetPlayerMapPosition = function() return clientX, clientY end
+-- An instance's map reads as continent -1 (the shared position read in Waypoints.lua).
+GetCurrentMapContinent, GetCurrentMapZone = function() return -1 end, function() return 0 end
 WorldMapFrame = {IsShown = function() return mapOpen end}
 GetTime = function() return now end
 inInstance, instanceType = true, "raid"
@@ -249,6 +251,7 @@ mapOpen, now = false, now + 3
 InstanceArrow.onUpdate()
 assert(not InstanceArrow.isActive() and sent[#sent] == "POS 0", "back on the map the stream should stop")
 SetMapToCurrentZone, GetPlayerMapPosition, WorldMapFrame = nil, nil, nil
+GetCurrentMapContinent, GetCurrentMapZone = nil, nil
 
 -- A client without the addon message API is left alone.
 SendAddonMessage = nil
